@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Camada de banco do MarmitaFlow (migrações SQL e testes), local.",
-  "scripts": { "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"" },
-  "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
+    "prepare:site": "node scripts/build-panel-standalone.mjs && node scripts/build-store-standalone.mjs",
+    "dev": "npm run prepare:site && vite",
+    "build": "npm run prepare:site && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "vite": "^6.0.0"
+  }
 }

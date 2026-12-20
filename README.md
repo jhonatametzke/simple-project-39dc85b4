@@ -15,6 +15,15 @@ node panel/server.mjs      # painel em http://127.0.0.1:5174 e vitrine em http:/
 Os testes rodam num Postgres 17 em memória (PGlite) com um substituto do ambiente Supabase (papéis `anon`, `authenticated`, `service_role`,
 `auth.uid()`) e um substituto do login do Supabase (`db/local/auth_stub.sql`, ver «O login» abaixo), aplicando as migrações em ordem. Nenhum serviço externo é usado.
 
+## Preview no navegador e no Lovable (`npm run dev`)
+
+O MarmitaFlow não depende de Vite. O Vite está aqui só como camada mínima para servir a demonstração (por exemplo, no preview do Lovable):
+
+- `npm install` e depois `npm run dev`: gera o painel e a vitrine de arquivo único em `dist/` (cerca de 20 s) e sobe o Vite na porta 8080.
+- `/` é uma página com dois links: `/marmitaflow-painel.html` (contas de demonstração) e `/marmitaflow-vitrine.html`.
+- `npm run build` gera o mesmo conteúdo em `site/`. O banco (PGlite) roda dentro do navegador, com dados fictícios.
+- Não foi testado dentro do próprio Lovable, só com `npm run dev` e `vite build` num computador.
+
 ## O painel (`panel/`)
 
 Interface em português para o dono, gerente, atendente, cozinha, financeiro e entregador, mais a administração da plataforma. É HTML, CSS e
