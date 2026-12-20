@@ -1,0 +1,9 @@
+{
+  "name": "marmitaflow-db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Camada de banco do MarmitaFlow (migrações SQL e testes), local.",
+  "scripts": { "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"" },
+  "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
+}

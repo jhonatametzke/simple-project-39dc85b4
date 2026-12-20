@@ -1,0 +1,13 @@
+import { bootDemo } from './node-boot.mjs';
+const { api, demo, close } = await bootDemo();
+const U = demo.users, tA = demo.tenantA;
+const show=(l,v)=>console.log('\n──',l,JSON.stringify(v).slice(0,1100));
+const m = await api.as(U.dave).rpc('store_menu',{slug:'marmitaria-da-ana', branch: demo.branchA});
+const monte = m.categories.flatMap(c=>c.products).find(p=>p.kind==='customizable');
+show('monte', monte); show('menu keys', Object.keys(m));
+show('zones', await api.as(U.dave).rpc('store_zones',{slug:'marmitaria-da-ana', branch: demo.branchA}));
+show('quote', await api.as(U.dave).rpc('store_delivery_quote',{slug:'marmitaria-da-ana', branch: demo.branchA, district:'Batel', subtotal_cents: 5000}));
+show('store_info rest', Object.fromEntries(Object.entries(await api.as(U.dave).rpc('store_info',{slug:'marmitaria-da-ana'})).filter(([k])=>!['hours','branches'].includes(k))));
+const r = await api.as(U.dave).rpc('create_order_staff',{tenant:tA, channel:'counter', in:{modality:'pickup', customer:{name:'Teste Balcão', phone:'41998887777'}, items:[{product_id:demo.products.refri, quantity:1}], payment_method:'pix'}});
+show('create_order_staff', r);
+await close();

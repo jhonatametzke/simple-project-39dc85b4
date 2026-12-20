@@ -1,0 +1,21 @@
+import { bootDemo } from './node-boot.mjs';
+const { pg, api, demo, close } = await bootDemo();
+const c = async (tbl) => (await pg.query(`select column_name from information_schema.columns where table_schema='public' and table_name=$1 order by ordinal_position`,[tbl])).rows.map(r=>r.column_name).join(',');
+for (const tbl of ['order_item_options','order_notes','cash_closings','message_logs','message_templates','customer_consents','customer_preferences','inventory_balances','coupon_redemptions','order_cancellations','delivery_status_history','delivery_incidents','business_hour_exceptions','customers'])
+  console.log(tbl+':', await c(tbl));
+const U = demo.users, tA = demo.tenantA, show=(l,v)=>console.log('\n──',l,JSON.stringify(v).slice(0,700));
+const k = await pg.query(`select pg_get_constraintdef(oid) d from pg_constraint where conrelid='public.inventory_movements'::regclass and contype='c'`); console.log(k.rows.map(r=>r.d).join('\n').slice(0,500));
+const ana = api.as(U.ana), fin = api.as(U.fin);
+const day = new Date().toISOString().slice(0,10);
+show('kitchen_prep_stats', await api.as(U.erin).rpc('kitchen_prep_stats',{tenant:tA, from:day, to:day}));
+show('open_cash', await fin.rpc('open_cash',{tenant:tA, branch:demo.branchA}));
+show('coupon_usage', await api.as(U.erin).rpc('coupon_usage',{tenant:tA, coupon:(await ana.select('coupons',{limit:1}))[0].id}));
+show('recipe_cost', await api.as(U.erin).rpc('recipe_cost',{tenant:tA, product:demo.products.trad, branch:demo.branchA}));
+show('store_menu', await api.anon().rpc('store_menu',{slug:'marmitaria-da-ana'}));
+show('store_info', await api.anon().rpc('store_info',{slug:'marmitaria-da-ana'}));
+show('list_message_templates', (await api.as(U.erin).rpc('list_message_templates',{tenant:tA})).map(t=>t.event));
+show('pending_messages n', (await api.as(U.dave).rpc('pending_messages',{tenant:tA})).length);
+show('members', await ana.select('tenant_memberships',{where:{tenant_id:tA}}));
+show('roles', await ana.select('roles',{where:{tenant_id:tA}}));
+show('audit', (await ana.select('audit_logs',{where:{tenant_id:tA},limit:2,order:[['at','desc']]})));
+await close();

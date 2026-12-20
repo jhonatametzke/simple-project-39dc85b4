@@ -1,0 +1,179 @@
+/* Acréscimos do painel sobre o sistema de design (base.css). Nada aqui muda as cores ou a identidade. */
+
+/* ── abertura e entrada ── */
+.boot{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--bg);text-align:center}
+.boot b{font:700 28px var(--font-display)}
+.boot p{margin-top:8px;color:var(--muted)}
+.login{position:fixed;inset:0;z-index:150;overflow:auto;background:var(--bg);padding:24px 16px}
+.login-box{max-width:760px;margin:4vh auto;display:grid;gap:18px}
+.login-box h1{font-size:30px}
+.login-box .lead{color:var(--muted);max-width:62ch}
+.login-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--info-bg);color:var(--info);font-size:14px}
+.login-note .ic{margin-top:2px}
+.logins{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.login-card{display:grid;gap:3px;text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;box-shadow:var(--shadow)}
+.login-card:hover{border-color:var(--ink)}
+.login-card b{font:700 16px var(--font-display)}
+.login-card small{color:var(--muted)}
+.login-card .tag{justify-self:start;margin-bottom:3px}
+a.login-card{text-decoration:none;color:inherit}
+.login-h{font-size:18px;margin-top:6px}
+#open-store .lbl{white-space:nowrap}
+@media (max-width:860px){#open-store .lbl{display:none}#open-store{width:40px;padding:0}}
+.login-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+.login-form{display:grid;gap:14px;max-width:400px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.login-form .pw{display:flex;gap:8px}
+.login-form .pw input{flex:1;min-width:0}
+.login-form .btn.primary{min-height:44px;font-size:16px;font-weight:700}
+.login-err{padding:9px 12px;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-size:14px;font-weight:600}
+.login-help{color:var(--muted);font-size:12.5px;line-height:1.45}
+.login-sub{margin-top:-10px}
+.login-card .mono-sm{font-size:12px}
+
+/* ── trilho e barra superior ── */
+.rail-foot{margin-top:auto;display:grid;gap:10px}
+.who{display:grid;gap:1px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px}
+.who b{font-size:14px;overflow-wrap:anywhere}
+.who span{color:var(--muted);overflow-wrap:anywhere}
+.pick{width:auto;max-width:200px;min-height:38px;padding:0 10px}
+.bell{position:relative}
+.bell .count{position:absolute;top:-5px;right:-5px;margin:0}
+.btn.icon.only-sm{display:none}
+.navlist .count{background:var(--bad);color:#fff}
+.navlist a[aria-current="page"] .count{background:var(--accent);color:var(--accent-ink)}
+
+dialog.dlg.lg{width:min(940px,calc(100% - 24px))}
+
+/* ── estruturas comuns das telas ── */
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.head h2{font-size:18px}
+.head .grow{flex:1}
+.stack-lg{display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px 14px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.alertbar{display:grid;gap:8px}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;background:var(--bad-bg);color:var(--bad);font-weight:600;font-size:14px}
+.alert.warn{background:var(--warn-bg);color:var(--warn)}
+.alert.info{background:var(--info-bg);color:var(--info)}
+.alert .grow{flex:1}
+.req-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.alert .btn{min-height:30px;padding:0 10px;font-size:13px;background:var(--surface);color:var(--ink)}
+.kv-list{display:grid;gap:0}
+.kv-list .mrow small{display:block}
+.pill-row{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.tag.admin{background:var(--violet-bg);color:var(--violet)}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mono-sm{font:500 12px var(--font-mono);color:var(--muted)}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+.scroll-x{overflow-x:auto}
+textarea.tall{min-height:110px}
+.sel-inline{width:auto;min-height:34px;padding:0 8px}
+.ticket .tk-h .badge{margin-left:auto}
+.ticket.late{box-shadow:inset 6px 0 0 var(--bad),var(--shadow)}
+.late-tag{color:var(--bad);font-weight:700;font-size:12px}
+.pay-line{font-size:12px;color:var(--muted)}
+.timeline{display:grid;gap:0}
+.timeline .tl{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px}
+.timeline .tl:first-child{border-top:0}
+.timeline small{color:var(--muted)}
+.bars{display:grid;gap:8px}
+.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.code{font:500 12px/1.5 var(--font-mono);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-word;max-height:240px}
+.dash-kpi-warn b{color:var(--bad)}
+.stock-bar{min-width:110px}
+.stock-bar .bar>i{background:var(--ok)}
+.stock-bar.low .bar>i{background:var(--bad)}
+.opt-groups{display:grid;gap:10px}
+.opt-group{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.opt-group legend{padding:0 4px}
+.radio-line,.check-line{display:flex;align-items:center;gap:8px;min-height:32px}
+.radio-line input,.check-line input{width:18px;height:18px;min-height:0;accent-color:var(--primary)}
+.radio-line span,.check-line span{flex:1}
+.radio-line em,.check-line em{font:500 13px var(--font-mono);font-style:normal;color:var(--muted)}
+.skel{height:90px;border-radius:12px;background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:skel 1.4s infinite}
+@keyframes skel{to{background-position:-200% 0}}
+
+/* ── dashboard ── gráficos em HTML e CSS puros; uma cor só para magnitude (--info), vermelho/âmbar só para o que é problema ── */
+.dash{display:grid;gap:18px;min-width:0}
+.dash > *{min-width:0}
+.dash-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dash-bar .seg button{min-height:34px}
+.dash h3{font-size:13px;font-weight:700;color:var(--muted);margin-top:4px}
+.dash .kpi span{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+.dash .delta{font-weight:700;white-space:nowrap}
+.dash .delta.good{color:var(--ok)}
+.dash .delta.bad{color:var(--bad)}
+.dash .delta.flat{color:var(--muted);font-weight:500;white-space:normal}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dash .hbar .t i{background:var(--info)}
+.dash .hbar.bad .t i{background:var(--bad)}
+.dash .hbar.warn .t i{background:var(--warn)}
+.dash .hbar.muted .t i{background:var(--muted)}
+.dash .hbar.muted{color:var(--ink)}
+.alert.ok{background:var(--ok-bg);color:var(--ok)}
+.flags{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flags li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px dashed var(--line);padding-top:6px}
+.flags li:first-child{border-top:0;padding-top:0}
+.vc-wrap{position:relative}
+.vchart{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:176px auto;column-gap:8px}
+.vc-y{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font:500 11px/1 var(--font-mono);color:var(--muted)}
+.vc-plot{position:relative;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--muted)}
+.vc-grid{position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
+.vc-col{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:4px 4px 0 0}
+.vc-col:hover{background:var(--surface-2)}
+.vc-bar{display:block;width:100%;max-width:38px;background:var(--info);border-radius:4px 4px 0 0}
+.vc-bar:not(.zero){min-height:2px}
+.vc-col:hover .vc-bar{background:var(--ink)}
+.vc-x{grid-column:2;display:flex;gap:2px;padding-top:4px;font:500 11px/1.2 var(--font-mono);color:var(--muted)}
+.vc-x span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap}
+.vc-tip{position:absolute;top:0;z-index:2;display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgb(0 0 0 / .18);font-size:13px;white-space:nowrap;pointer-events:none}
+.vc-tip[hidden]{display:none}
+.dash-table{margin-top:2px}
+.dash-table summary{cursor:pointer;font-weight:700;color:var(--muted);padding:6px 0;min-height:32px}
+.dash-table .table-wrap{margin-top:6px;max-height:320px;overflow:auto}
+.vc-x i{font-style:normal}
+.vc-x .sh{display:none}
+@media (max-width:860px){
+  .vchart{grid-template-rows:150px auto}
+  .dash-bar .grow{display:none}
+}
+@media (max-width:560px){
+  .vc-x .lg{display:none}
+  .vc-x .sh{display:inline}
+  .dash .hbar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}      /* nome e valor na primeira linha, a barra embaixo */
+  .dash .hbar .t{grid-column:1 / -1;order:3}
+}
+
+#view{grid-template-columns:minmax(0,1fr)}         /* a coluna não cresce com o conteúdo (tabelas largas rolam dentro do próprio quadro) */
+#view > *{min-width:0}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.cards > *{min-width:0}
+.obs,.addr{overflow-wrap:anywhere}                 /* links longos de pedido não alargam o cartão */
+
+@media (max-width:860px){
+  .rail{overflow:hidden}
+  .rail-foot{display:none}                         /* no celular, "Trocar usuário" fica na barra de cima */
+  .navlist{overflow-x:auto;scrollbar-width:none;min-width:0}
+  .navlist li{flex:0 0 auto;min-width:72px}
+  .btn.icon.only-sm{display:inline-flex}
+  .pick{max-width:150px}
+  .topright{flex-wrap:wrap}
+  .timeline .tl{grid-template-columns:56px 1fr}
+  .table th.hide-sm,.table td.hide-sm{display:none}
+}
+
+.cols2.wide{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}                 /* colunas com tabela dentro de um painel: precisam de mais largura */
+@media (max-width:560px){.cols2.wide{grid-template-columns:1fr}}
+
+/* Faixa «Voltar ao painel»: fixa no topo da vitrine, fora de #store (que a vitrine reescreve inteiro; por isso a regra mora aqui e não no loja.css, que só mexe dentro de #store). O cabeçalho da loja gruda logo abaixo dela. */
+.store-back{position:fixed;top:0;left:0;right:0;z-index:30;background:#141a1f;border-bottom:2px solid #f0b400}
+.store-back:not([hidden]) ~ #store{padding-top:42px}
+.store-back a{display:flex;align-items:center;max-width:1080px;margin:0 auto;padding:0 16px;min-height:40px;color:#fff;font:700 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}
+.store-back a:hover,.store-back a:focus-visible{background:rgba(255,255,255,.1)}
+.store-back:not([hidden]) ~ #store .top{top:42px}
