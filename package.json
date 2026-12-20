@@ -6,9 +6,9 @@
   "description": "Camada de banco do MarmitaFlow (migrações SQL e testes), local.",
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
-    "prepare:site": "node scripts/build-panel-standalone.mjs && node scripts/build-store-standalone.mjs",
-    "dev": "npm run prepare:site && vite",
-    "build": "npm run prepare:site && vite build",
+    "gera:site": "node scripts/build-panel-standalone.mjs && node scripts/build-store-standalone.mjs",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "devDependencies": {

@@ -19,9 +19,10 @@ Os testes rodam num Postgres 17 em memória (PGlite) com um substituto do ambien
 
 O MarmitaFlow não depende de Vite. O Vite está aqui só como camada mínima para servir a demonstração (por exemplo, no preview do Lovable):
 
-- `npm install` e depois `npm run dev`: gera o painel e a vitrine de arquivo único em `dist/` (cerca de 20 s) e sobe o Vite na porta 8080.
+- `dist/` já vem no repositório com o painel (`marmitaflow-painel.html`, 8,6 MB) e a vitrine (`marmitaflow-vitrine.html`) gerados, então `npm install` e `npm run dev` sobem o Vite na porta 8080 na hora.
 - `/` é uma página com dois links: `/marmitaflow-painel.html` (contas de demonstração) e `/marmitaflow-vitrine.html`.
-- `npm run build` gera o mesmo conteúdo em `site/`. O banco (PGlite) roda dentro do navegador, com dados fictícios.
+- Depois de mudar o código do painel, das migrações ou da vitrine, rode `npm run gera:site` para regenerar os dois arquivos de `dist/` (cerca de 20 s) e commite-os.
+- `npm run build` copia o mesmo conteúdo para `site/`. O banco (PGlite) roda dentro do navegador, com dados fictícios.
 - Não foi testado dentro do próprio Lovable, só com `npm run dev` e `vite build` num computador.
 
 ## O painel (`panel/`)

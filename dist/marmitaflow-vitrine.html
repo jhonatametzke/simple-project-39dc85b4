@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarmitaFlow · Vitrine do cliente</title>
+<meta name="claude:search" content="Vitrine de pedidos online de uma marmitaria, em versão de demonstração: cardápio por categoria, busca, sacola, escolha de opções, entrega ou retirada, cupom, Pix simulado e acompanhamento do pedido passo a passo. Funciona no celular e no computador. Parece o site de pedidos de um restaurante delivery.">
+<meta name="robots" content="noindex">
+<style>
+:root{
+  /* Direção: comanda de cozinha. Fundo cinza-alumínio de marmitex, cupons com pontilhado e números em mono.
+     A mostarda aparece só na marca, no botão principal e no contador. O resto é tinta e cinza.
+     Layout: trilho de navegação à esquerda (barra inferior no celular) e quadro de comandas por status. */
+  --bg:#e8ebed;
+  --surface:#fafaf9;
+  --surface-2:#f0f2f3;
+  --ink:#141a1f;
+  --muted:#59636c;
+  --line:#d2d7db;
+  --accent:#f0b400;
+  --accent-ink:#1b1500;
+  --primary:#141a1f;
+  --primary-ink:#fafaf9;
+  --focus:#1f5fae;
+  --ok:#17794a;      --ok-bg:#dcf2e5;
+  --warn:#a45a00;    --warn-bg:#fcebcf;
+  --bad:#b3261e;     --bad-bg:#fbe0dd;
+  --info:#1f5fae;    --info-bg:#dbe9f9;
+  --violet:#5b3fb0;  --violet-bg:#e6dff7;
+  --font-display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --shadow:0 1px 2px rgba(20,26,31,.06),0 4px 14px rgba(20,26,31,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1316;--surface:#171c20;--surface-2:#1e252a;--ink:#eceff1;--muted:#9aa5ae;--line:#2c353c;
+    --accent:#f2bf26;--accent-ink:#1b1500;--primary:#eceff1;--primary-ink:#0f1316;--focus:#8db8f0;
+    --ok:#5fd09a;--ok-bg:#12301f;--warn:#f0a64a;--warn-bg:#352408;--bad:#ff8a80;--bad-bg:#3a1613;
+    --info:#7db2f2;--info-bg:#112a45;--violet:#b7a4f5;--violet-bg:#241a46;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1316;--surface:#171c20;--surface-2:#1e252a;--ink:#eceff1;--muted:#9aa5ae;--line:#2c353c;
+  --accent:#f2bf26;--accent-ink:#1b1500;--primary:#eceff1;--primary-ink:#0f1316;--focus:#8db8f0;
+  --ok:#5fd09a;--ok-bg:#12301f;--warn:#f0a64a;--warn-bg:#352408;--bad:#ff8a80;--bad-bg:#3a1613;
+  --info:#7db2f2;--info-bg:#112a45;--violet:#b7a4f5;--violet-bg:#241a46;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+a{color:inherit}
+.muted{color:var(--muted)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.loading{padding:48px 0;text-align:center;color:var(--muted)}
+
+/* ── estrutura ── */
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.rail{position:sticky;top:0;align-self:start;height:100dvh;display:flex;flex-direction:column;gap:22px;padding:18px 14px;background:var(--surface);border-right:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 6px}
+.brand svg{width:40px;height:40px;flex:none}
+.brand b{display:block;font:700 16px/1.15 var(--font-display);overflow-wrap:anywhere}
+.brand small{color:var(--muted);font-size:12px}
+.navlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.navlist a{position:relative;display:flex;align-items:center;gap:11px;padding:10px;border-radius:8px;text-decoration:none;font-weight:600}
+.navlist a:hover{background:var(--surface-2)}
+.navlist a[aria-current="page"]{background:var(--primary);color:var(--primary-ink)}
+.count{margin-left:auto;font:600 12px/1.5 var(--font-mono);background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 7px;font-style:normal}
+.count:empty{display:none}
+.rail-link{margin-top:auto}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:14px 24px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ttlwrap{margin-right:auto;min-width:0}
+.ttlwrap h1{font-size:24px;line-height:1.15}
+.ttlwrap p{font-size:13px}
+.datenav{display:flex;align-items:center;gap:6px}
+.datepick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:128px;height:40px;padding:0 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer}
+.datepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.topright{display:flex;align-items:center;gap:8px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:0 4px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sync[data-mode="local"] i{background:var(--warn)}
+#view{padding:20px 24px 56px;display:grid;gap:18px;align-content:start;outline:none}
+
+/* ── botões e campos ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.btn.primary:hover{opacity:.9}
+.btn.accent{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.accent:hover{filter:brightness(.96)}
+.btn.danger{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn.icon{width:40px;padding:0}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+.field{display:grid;gap:4px;min-width:0}
+.field>label,legend{font-size:12px;font-weight:700;color:var(--muted)}
+input,select,textarea{width:100%;min-height:40px;padding:8px 11px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+textarea{resize:vertical}
+input[type="checkbox"]{width:18px;height:18px;min-height:0;accent-color:var(--primary)}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);min-height:16px}
+.err{color:var(--bad);font-size:13px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button,.chip{min-height:38px;padding:0 13px;border:0;background:transparent;font-weight:600;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--surface);min-height:34px;padding:0 12px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.switch{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--line);cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.search{position:relative;flex:1 1 240px;max-width:380px}
+.search .ic{position:absolute;left:12px;top:11px;color:var(--muted)}
+.search input{padding-left:38px}
+.badge{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.badge.st{background:var(--st-bg);color:var(--st)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+
+[data-st="novo"]{--st:var(--info);--st-bg:var(--info-bg)}
+[data-st="preparo"]{--st:var(--warn);--st-bg:var(--warn-bg)}
+[data-st="pronto"]{--st:var(--ok);--st-bg:var(--ok-bg)}
+[data-st="rota"]{--st:var(--violet);--st-bg:var(--violet-bg)}
+[data-st="entregue"]{--st:var(--muted);--st-bg:var(--surface-2)}
+[data-st="cancelado"]{--st:var(--bad);--st-bg:var(--bad-bg)}
+
+/* ── resumo ── */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 14px;display:grid;gap:2px}
+.kpi small{font-size:12px;font-weight:700;color:var(--muted)}
+.kpi b{font:600 22px/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
+.panel>h2{font-size:17px}
+.panel>h2 small{font:500 13px var(--font-body);color:var(--muted);margin-left:6px}
+.welcome{display:grid;gap:12px;padding:22px;border:2px dashed var(--line);border-radius:14px;background:var(--surface)}
+.welcome h2{font-size:22px}
+.welcome p{max-width:60ch;color:var(--muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:12px;display:grid;gap:10px;justify-items:center}
+
+/* ── quadro de comandas ── */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(264px,1fr);gap:14px;overflow-x:auto;padding-bottom:10px;align-items:start;scroll-snap-type:x proximity}
+.col{min-width:0;display:grid;gap:10px;align-content:start;scroll-snap-align:start}
+.col-h{display:flex;align-items:center;gap:8px;padding:2px 2px 0}
+.col-h i{width:10px;height:10px;border-radius:3px;background:var(--st)}
+.col-h h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em}
+.col-h span{margin-left:auto;font:600 12px var(--font-mono);color:var(--muted)}
+.col-empty{padding:16px 10px;border:1.5px dashed var(--line);border-radius:10px;text-align:center;font-size:13px;color:var(--muted)}
+
+.ticket{position:relative;display:grid;gap:8px;padding:12px 14px 12px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:inset 6px 0 0 var(--st),var(--shadow);cursor:pointer;text-align:left}
+.ticket:hover{border-color:var(--muted)}
+.ticket.canc{opacity:.7}
+.tk-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tk-num{font:600 13px var(--font-mono);background:var(--ink);color:var(--surface);padding:1px 7px;border-radius:4px}
+.tk-hora{font:500 13px var(--font-mono);color:var(--muted)}
+.tk-h .badge{margin-left:auto}
+.tk-cli{font:700 17px/1.2 var(--font-display);overflow-wrap:anywhere}
+.tk-items{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.line{display:flex;align-items:baseline;gap:6px;font-size:14px}
+.line .q{font:600 13px var(--font-mono);min-width:2.4ch}
+.line .nm{min-width:0;overflow-wrap:anywhere}
+.line .lead{flex:1;min-width:10px;border-bottom:2px dotted var(--line);transform:translateY(-3px)}
+.line .v{font:500 13px var(--font-mono);white-space:nowrap}
+.obs{margin:1px 0 2px 3.2ch;padding:2px 8px;border-left:3px solid var(--accent);background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:600;border-radius:0 4px 4px 0;width:fit-content;max-width:100%}
+.more{font-size:12px;color:var(--muted);margin-left:3.2ch}
+.dash{border-top:2px dashed var(--line);margin:2px 0}
+.tk-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tk-f .total{margin-left:auto;font:600 17px var(--font-mono)}
+.tk-act{width:100%;justify-content:space-between}
+
+/* ── cozinha ── */
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
+.prod{width:100%;border-collapse:collapse}
+.prod th{font-size:12px;color:var(--muted);text-align:right;padding:4px 8px;font-weight:700}
+.prod th:first-child,.prod td:first-child{text-align:left}
+.prod td{padding:9px 8px;border-top:1px dashed var(--line);text-align:right;font:500 16px var(--font-mono)}
+.prod td:first-child{font:600 15px var(--font-body)}
+.prod td.zero{color:var(--line)}
+.prod td.tot{font-weight:600}
+.prod tr.grp td{border-top:0;padding:14px 8px 2px;font:700 12px var(--font-body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left}
+.pack{display:flex;gap:8px;flex-wrap:wrap}
+.pack div{display:grid;justify-items:center;min-width:64px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.pack b{font:600 24px/1.1 var(--font-mono)}
+.pack small{font-size:12px;font-weight:700;color:var(--muted)}
+.bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:var(--ok)}
+.qrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:10px 0;border-top:1px dashed var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow .meta{display:grid;gap:1px;min-width:0}
+.qrow .meta b{overflow-wrap:anywhere}
+.qrow .meta small{color:var(--muted);overflow-wrap:anywhere}
+
+/* ── entregas ── */
+.grp-h{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.grp-h h2{font-size:18px}
+.grp-h span{font:500 13px var(--font-mono);color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.addr{font-weight:600}
+.addr small{display:block;font-weight:400;color:var(--muted)}
+.cobrar{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:var(--warn)}
+
+/* ── cardápio ── */
+.week{display:flex;gap:6px;flex-wrap:wrap}
+.week .chip small{font:600 12px var(--font-mono);margin-left:6px;opacity:.75}
+.menu-grid{display:grid;gap:18px}
+.menu-grid h2{font-size:15px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.dish{display:grid;gap:8px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;align-content:start}
+.dish.off{opacity:.6}
+.dish-h{display:flex;gap:10px;align-items:flex-start}
+.dish-h h3{font-size:17px;line-height:1.2;flex:1;min-width:0;overflow-wrap:anywhere}
+.dish p{font-size:13px;color:var(--muted)}
+.prices{display:flex;gap:6px;flex-wrap:wrap}
+.price{display:grid;justify-items:center;min-width:58px;padding:4px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line)}
+.price small{font:700 11px var(--font-body);color:var(--muted)}
+.price b{font:600 14px var(--font-mono)}
+.days{display:flex;gap:3px}
+.days span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line)}
+.days span.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.dish-f{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* ── clientes e caixa ── */
+.table{width:100%;border-collapse:collapse}
+.table th{font-size:12px;color:var(--muted);text-align:left;padding:8px 10px;font-weight:700;border-bottom:1px solid var(--line)}
+.table td{padding:11px 10px;border-bottom:1px dashed var(--line);vertical-align:middle}
+.table tr[data-act]{cursor:pointer}
+.table tbody tr[data-act]:hover td{background:var(--surface-2)}
+.table .r{text-align:right}
+.table .n{font-family:var(--font-mono);white-space:nowrap}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 6px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:170px;padding:22px 0 0;border-bottom:2px solid var(--ink);position:relative}
+.chart::before{content:attr(data-max);position:absolute;top:0;left:0;right:0;border-top:1px dashed var(--line);font:500 11px var(--font-mono);color:var(--muted);padding-top:1px}
+.chart .b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.chart .b i{display:block;flex:none;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.chart .b.today i{background:var(--ink)}
+.chart .b em{font:500 11px var(--font-mono);font-style:normal;margin-bottom:2px;white-space:nowrap}
+.xl{display:flex;gap:4px;padding-top:4px;font:500 11px var(--font-mono);color:var(--muted)}
+.xl span{flex:1;text-align:center;min-width:0;overflow:hidden}
+.hbar{display:grid;grid-template-columns:minmax(80px,150px) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.hbar .t{height:12px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--ink);border-radius:999px}
+.hbar b{font:600 13px var(--font-mono)}
+.stack{display:grid;gap:8px}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+
+/* ── janelas ── */
+dialog.dlg{border:0;padding:0;border-radius:14px;width:min(720px,calc(100% - 24px));background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.dlg.sm{width:min(440px,calc(100% - 24px))}
+dialog.dlg[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+dialog.dlg::backdrop{background:rgba(10,14,18,.6)}
+.dlg form{display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 24px)}
+.dlg-h{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.dlg-h h2{font-size:20px;flex:1;min-width:0}
+.dlg-b{padding:14px 18px;overflow:auto;display:grid;gap:16px;align-content:start;min-height:0}
+.dlg-f{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface)}
+.dlg-f .sumline{margin-right:auto;font:500 13px var(--font-mono);color:var(--muted)}
+.dlg-f .sumline b{color:var(--ink);font-size:18px;font-weight:600}
+.dlg-f .err{flex-basis:100%;text-align:right}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+legend{padding:0;margin-bottom:6px;font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px}
+.gridend{display:grid;grid-template-columns:2fr 1.2fr .8fr;gap:10px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
+.mrow:first-child{border-top:0}
+.mi{min-width:0}
+.mi b{display:block;overflow-wrap:anywhere}
+.mi small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.size{display:grid;justify-items:center;min-width:62px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer}
+.size:hover{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.size b{font-size:13px}
+.size span{font:500 12px var(--font-mono)}
+.mscroll{max-height:260px;overflow:auto;padding-right:6px;border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+.cat-h{font:700 11px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 0 0}
+.crow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.crow:first-child{border-top:0}
+.crow .ci small{display:block;color:var(--muted);font-size:12px}
+.crow .iobs{grid-column:1 / 4;min-height:34px;font-size:13px}
+.crow .v{font:600 14px var(--font-mono);min-width:76px;text-align:right}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stepper button{width:34px;height:34px;border:0;background:var(--surface-2);font-size:18px;cursor:pointer}
+.stepper output{min-width:30px;text-align:center;font:600 14px var(--font-mono)}
+.cart{border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+.cart .empty-hint{padding:14px 0;color:var(--muted);font-size:14px;text-align:center}
+.sumrows{display:grid;gap:4px;font:500 14px var(--font-mono)}
+.sumrows div{display:flex;justify-content:space-between;gap:10px}
+.sumrows .t{font-weight:600;font-size:17px;border-top:2px dashed var(--line);padding-top:6px;margin-top:2px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.stline{display:flex;flex-wrap:wrap;gap:6px}
+.hist{display:grid;gap:0}
+.hist .hr{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--line);font-size:14px}
+.hist .hr small{color:var(--muted);display:block}
+.brow{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center}
+
+#toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:grid;gap:8px;z-index:100;pointer-events:none}
+.toast{background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:var(--shadow);max-width:min(92vw,460px);text-align:center}
+
+@media (max-width:1100px){
+  .split{grid-template-columns:1fr}
+}
+@media (max-width:860px){
+  #app{display:block}
+  .rail{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:30;padding:0;gap:0;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .brand,.rail-link{display:none}
+  .navlist{display:flex;width:100%;gap:0}
+  .navlist li{flex:1;min-width:0}
+  .navlist a{flex-direction:column;gap:3px;padding:9px 2px 8px;font-size:11px;border-radius:0;text-align:center;justify-content:center}
+  .navlist a .count{position:absolute;top:3px;left:calc(50% + 6px);margin:0;font-size:10px;padding:0 5px}
+  .topbar{padding:12px 16px}
+  .ttlwrap h1{font-size:21px}
+  #view{padding:16px 16px 150px}
+  .topright .novo{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:25;min-height:48px;padding:0 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+  #toasts{bottom:140px}
+  .board{grid-auto-columns:minmax(86%,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .grid3,.gridend{grid-template-columns:1fr 1fr}
+  .grid3>:last-child,.gridend>:first-child{grid-column:1 / -1}
+  .mrow{align-items:flex-start;flex-direction:column}
+  .sizes{justify-content:flex-start}
+  .crow{grid-template-columns:1fr auto auto}
+  .crow .v{grid-column:2 / 3;grid-row:1}
+  .crow .stepper{grid-column:1 / 2;grid-row:2;justify-self:start}
+  .crow .iobs{grid-column:1 / -1}
+  .crow .icon{grid-column:3;grid-row:1}
+  .hbar{grid-template-columns:90px 1fr auto}
+  .sync span{display:none}
+  .kv{grid-template-columns:90px 1fr}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+/* Vitrine do cliente. Tudo fica dentro de #store, então não mexe no painel (que divide a mesma página).
+   Direção: coluna única no celular com a sacola fixa embaixo; no computador, cardápio à esquerda e a sacola presa ao lado.
+   Mesma família do painel: tinta, cinza-alumínio e a mostarda só no que leva à ação. */
+body[data-mode="store"]{background:#f1f3f4}
+body[data-mode="store"] #toasts{bottom:84px}
+@media (min-width:980px){body[data-mode="store"] #toasts{bottom:24px}}
+
+#store{
+  --bg:#f1f3f4;--surface:#fff;--surface-2:#f1f3f4;--ink:#141a1f;--muted:#5b656e;--line:#d8dde1;
+  --accent:#f0b400;--accent-ink:#1b1500;--focus:#1f5fae;
+  --ok:#17794a;--ok-bg:#dcf2e5;--warn:#a45a00;--warn-bg:#fcebcf;--bad:#b3261e;--bad-bg:#fbe0dd;--info:#1f5fae;--info-bg:#dbe9f9;
+  --shadow:0 1px 2px rgba(20,26,31,.06),0 6px 18px rgba(20,26,31,.06);
+  min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font-body);
+
+  @media (prefers-color-scheme:dark){
+    --bg:#0f1316;--surface:#171c20;--surface-2:#1e252a;--ink:#eceff1;--muted:#9aa5ae;--line:#2c353c;
+    --accent:#f2bf26;--focus:#8db8f0;--ok:#5fd09a;--ok-bg:#12301f;--warn:#f0a64a;--warn-bg:#352408;--bad:#ff8a80;--bad-bg:#3a1613;--info:#7db2f2;--info-bg:#112a45;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);
+  }
+
+  /* ── topo ── */
+  .top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+  .top-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;flex:none}
+  .sf-who{min-width:0;margin-right:auto}
+  .sf-who b{display:block;font:700 18px/1.15 var(--font-display);overflow-wrap:anywhere}
+  .meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .pill{font-style:normal;font-weight:700;font-size:12px;padding:1px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+  .pill.off{background:var(--warn-bg);color:var(--warn)}
+  .dot{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:8px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 12px var(--font-mono);font-style:normal}
+  .notice{max-width:1080px;margin:14px auto 0;padding:12px 16px;background:var(--warn-bg);color:var(--warn);border-radius:12px;font-weight:600;width:calc(100% - 32px)}
+  .notice.info{background:var(--info-bg);color:var(--info)}
+
+  /* ── botões e campos ── */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--surface-2)}
+  .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+  .btn.primary:hover{opacity:.92}
+  .btn.accent{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .btn.accent:hover{filter:brightness(.96)}
+  .btn.block{width:100%}
+  .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+  .btn.danger{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.icon{width:44px;padding:0}
+  & input,& select,& textarea{width:100%;min-height:46px;padding:10px 12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+  & input[type="checkbox"],& input[type="radio"]{width:auto;min-height:0}
+  & textarea{resize:vertical;min-height:72px}
+  .field{display:grid;gap:5px;min-width:0}
+  .field>label{font-size:13px;font-weight:700;color:var(--muted)}
+  .field.bad input,.field.bad select{border-color:var(--bad)}
+  .hint{font-size:13px;color:var(--muted)}
+  .err{color:var(--bad);font-size:14px;font-weight:600}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row2.rua{grid-template-columns:1fr 110px}
+
+  /* ── página ── */
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 16px 140px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+  .col-menu{display:grid;gap:16px;align-content:start;min-width:0}
+  .col-cart{display:none}
+  .hero{position:relative;overflow:hidden;padding:22px 20px 20px;border-radius:18px;background:#141a1f;color:#fafaf9;display:grid;gap:10px}
+  .hero::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:var(--accent);opacity:.95}
+  .hero::before{content:"";position:absolute;right:20px;top:36px;width:58px;height:30px;border-radius:8px;background:#fafaf9;z-index:1;box-shadow:0 14px 0 -4px #fafaf9}
+  .kicker{font:700 12px var(--font-body);text-transform:uppercase;letter-spacing:.09em;color:#f0b400}
+  .hero h1{font-size:28px;line-height:1.12;max-width:15ch;position:relative;z-index:2}
+  .hero p{color:#d7dbde;max-width:46ch;font-size:15px}
+  .hero-tags{list-style:none;margin:4px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+  .hero-tags li{font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.14)}
+  .sf-search{position:relative}
+  .sf-search .ic{position:absolute;left:14px;top:14px;color:var(--muted)}
+  .sf-search input{padding-left:42px}
+  .sf-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+  .sf-chip{flex:none;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}
+  .sf-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+  .cat{display:grid;gap:10px;margin-top:6px;scroll-margin-top:76px}
+  .cat>h2{font-size:21px}
+  .items{display:grid;gap:10px}
+  .item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+  .item:hover{border-color:var(--muted)}
+  .item.off{opacity:.62;cursor:default;box-shadow:none}
+  .item-t{display:grid;gap:4px;align-content:start;min-width:0}
+  .item-t h3{font-size:17px;line-height:1.2}
+  .item-t p{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .item-f{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .sf-price{font:600 16px var(--font-mono)}
+  .sf-price small{font:500 12px var(--font-body);color:var(--muted);margin-right:4px}
+  .sf-tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);text-transform:none;letter-spacing:0}
+  .sf-tag.warn{background:var(--warn-bg);color:var(--warn)}
+  .sf-tag.star{background:var(--accent);color:var(--accent-ink)}
+  .thumb{position:relative;width:108px;height:108px;border-radius:12px;overflow:hidden;flex:none}
+  .thumb svg{width:100%;height:100%;display:block}
+  .add{position:absolute;right:6px;bottom:6px;width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  .add .ic{width:20px;height:20px;stroke-width:2.4}
+  .sf-empty{padding:28px 16px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:16px;display:grid;gap:10px;justify-items:center}
+  .foot{display:grid;gap:6px;padding:12px 2px;font-size:13px;color:var(--muted)}
+  .foot a{color:var(--muted)}
+
+  /* ── sacola ── */
+  .sf-cart{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:var(--shadow)}
+  .sf-cart>h2{font-size:20px}
+  .cl{display:grid;gap:0}
+  .cl-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-top:1px dashed var(--line)}
+  .cl-i:first-child{border-top:0}
+  .cl-i b{font-weight:700}
+  .cl-i small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+  .cl-i small.bad{color:var(--bad);font-weight:700}
+  .cl-i .v{font:600 14px var(--font-mono);text-align:right}
+  .cl-i .ctl{grid-column:1 / -1;display:flex;align-items:center;gap:10px}
+  .sf-stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .sf-stepper button{width:38px;height:38px;border:0;background:var(--surface-2);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+  .sf-stepper output{min-width:34px;text-align:center;font:600 15px var(--font-mono)}
+  .link{border:0;background:none;color:var(--muted);font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 0;font-size:inherit}
+  .link.bad{color:var(--bad)}
+  .sum{display:grid;gap:6px;font-size:15px}
+  .line{display:flex;align-items:baseline;gap:6px}
+  .line .lead{flex:1;min-width:10px;border-bottom:2px dotted var(--line);transform:translateY(-3px)}
+  .line .v{font:500 14px var(--font-mono)}
+  .line.disc .v{color:var(--ok)}
+  .line.tot{font-size:18px;font-weight:700;padding-top:8px;border-top:2px dashed var(--line);margin-top:2px}
+  .line.tot .v{font-weight:600;font-size:18px}
+  .cartbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:25;max-width:560px;margin:0 auto;min-height:56px;padding:0 18px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+  .cartbar .n{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#141a1f;color:#fafaf9;font:600 13px var(--font-mono)}
+  .cartbar .v{font:600 16px var(--font-mono)}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
+  .alert.bad{background:var(--bad-bg);color:var(--bad)}
+  .alert.info{background:var(--info-bg);color:var(--info)}
+  .alert .ic{margin-top:2px}
+
+  /* ── janelas ── */
+  & dialog.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:94dvh;margin:auto auto 0;border-radius:20px 20px 0 0;box-shadow:0 -10px 50px rgba(0,0,0,.35)}
+  & dialog.sheet[open]{display:flex;flex-direction:column}
+  & dialog.sheet::backdrop{background:rgba(10,14,18,.6)}
+  .sh-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .sh-h h2{flex:1;font-size:20px;min-width:0}
+  .sh-b{padding:16px;overflow:auto;display:grid;gap:18px;align-content:start;min-height:0}
+  .sh-f{display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+  .sh-f .btn.accent,.sh-f .btn.primary{flex:1}
+  .sh-art{display:flex;gap:14px;align-items:center}
+  .sh-art .thumb{width:84px;height:84px}
+  .sh-art h2{font-size:22px;line-height:1.15}
+  .sh-art p{font-size:14px;color:var(--muted)}
+  .grp{display:grid;gap:8px;border:0;margin:0;padding:0;min-width:0}
+  .sf-grp-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sf-grp-h h3{font-size:17px}
+  .req{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bad-bg);color:var(--bad)}
+  .req.ok{background:var(--ok-bg);color:var(--ok)}
+  .opt-tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+  .rule{font-size:13px;color:var(--muted)}
+  .opt{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;min-height:52px}
+  .opt:has(input:checked){border-color:var(--ink);background:var(--surface-2)}
+  .opt.dis{opacity:.5;cursor:not-allowed}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt .mk{flex:none;width:22px;height:22px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center}
+  .opt.chk .mk{border-radius:6px}
+  .opt input:checked + .mk{border-color:var(--ink);background:var(--ink)}
+  .opt input:checked + .mk::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--surface)}
+  .opt.chk input:checked + .mk::after{width:5px;height:10px;border-radius:0;background:none;border:solid var(--surface);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .opt input:focus-visible + .mk{outline:3px solid var(--focus);outline-offset:2px}
+  .opt .on{flex:1;min-width:0}
+  .opt .on small{display:block;color:var(--muted);font-size:13px}
+  .opt .ov{font:500 14px var(--font-mono);color:var(--muted);white-space:nowrap}
+  .opt .esg{font-size:12px;font-weight:700;color:var(--warn)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;border-radius:0;background:none;overflow:visible}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button{min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;display:grid;gap:0;align-content:center;text-align:center}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button small{font-weight:500;color:var(--muted);font-size:12px}
+  .seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+  .seg button[aria-pressed="true"] small{color:inherit;opacity:.8}
+  .sf-stack{display:grid;gap:18px}
+  .sec{display:grid;gap:10px;border:0;margin:0;padding:0;min-width:0}
+  .sec>h3,.sec>legend{font:700 17px var(--font-display);color:var(--ink);padding:0;margin:0 0 4px;text-transform:none;letter-spacing:0}
+  .counter{font:500 12px var(--font-mono);color:var(--muted);text-align:right}
+  .coupon{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+  .coupon .btn{min-height:46px}
+  .sf-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+  .sf-check input{margin-top:3px;width:18px;height:18px;accent-color:var(--ink)}
+  .ok-line{color:var(--ok);font-weight:700;font-size:14px}
+
+  /* ── pagamento e acompanhamento ── */
+  .pay-box{display:grid;gap:12px;justify-items:center;text-align:center;padding:18px;border:2px dashed var(--line);border-radius:16px;background:var(--surface)}
+  .pay-box .sf-code{font:500 13px var(--font-mono);padding:8px 10px;background:var(--surface-2);border-radius:10px;overflow-wrap:anywhere;width:100%;text-align:left}
+  .qr{width:132px;height:132px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted)}
+  .qr .ic{width:64px;height:64px}
+  .sim{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+  .timer{font:600 22px var(--font-mono)}
+  .test-box{display:grid;gap:8px;padding:12px;border-radius:14px;border:1.5px dashed var(--warn);background:var(--warn-bg);color:var(--warn);width:100%;justify-items:center}
+  .test-box p{font-size:13px;font-weight:600}
+  .test-box .btn{background:var(--surface);color:var(--ink)}
+  .ok-ic{width:64px;height:64px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;margin:0 auto}
+  .ok-ic .ic{width:32px;height:32px;stroke-width:2.6}
+  .ok-ic.bad{background:var(--bad-bg);color:var(--bad)}
+  .center{text-align:center;display:grid;gap:8px;justify-items:center}
+  .page{max-width:640px;margin:0 auto;padding:16px 16px 56px;display:grid;gap:16px}
+  .page>.back{justify-self:start}
+  .sf-panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:var(--shadow)}
+  .sf-panel h2{font-size:20px}
+  .sf-panel h3{font-size:16px}
+  .st{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+  .st.ok{background:var(--ok-bg);color:var(--ok)}
+  .st.warn{background:var(--warn-bg);color:var(--warn)}
+  .st.bad{background:var(--bad-bg);color:var(--bad)}
+  .sf-num{font:600 13px var(--font-mono);background:var(--ink);color:var(--surface);padding:1px 8px;border-radius:5px}
+  .track{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .track div{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+  .track div::before{content:"";height:6px;border-radius:999px;background:var(--line)}
+  .track div.on{color:var(--ink)}
+  .track div.on::before{background:var(--ok)}
+  .orders{display:grid;gap:10px}
+  .ord{display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-decoration:none;color:inherit;box-shadow:var(--shadow)}
+  .ord:hover{border-color:var(--muted)}
+  .ord-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ord-h .st{margin-left:auto}
+  .ord small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+  .tl{display:grid;gap:0;font-size:14px}
+  .tl div{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:6px 0;border-top:1px dashed var(--line)}
+  .tl div:first-child{border-top:0}
+  .tl span{font:500 13px var(--font-mono);color:var(--muted)}
+  .sf-skel{height:90px;border-radius:14px;background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:skel 1.4s infinite}
+
+  @media (max-width:420px){ .sf-long{display:none} .sf-who b{font-size:16px} }
+  @media (min-width:640px){
+    & dialog.sheet{margin:auto;border-radius:20px}
+    .hero h1{font-size:34px}
+  }
+  @media (min-width:980px){
+    .wrap{grid-template-columns:minmax(0,1fr) 360px;padding-bottom:48px}
+    .col-cart{display:block;position:sticky;top:84px;align-self:start}
+    .cartbar{display:none!important}
+    .items{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+}
+
+.sa-note{padding:10px 16px;background:var(--info-bg,#dbe9f9);color:var(--info,#1f5fae);font:600 13px/1.45 var(--font-body,system-ui);text-align:center}
+.sa-note b{font-family:var(--font-mono,monospace)}
+</style>
+</head>
+<body data-mode="store">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 2h14v20l-3.5-2-3.5 2-3.5-2L5 22Z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-pot" viewBox="0 0 24 24"><path d="M4 12h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/><path d="M2 12h2M20 12h2M8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3M16 8c0-1.5 1-1.5 1-3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 21h13"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 4h13v12H1ZM14 8h5l4 4v4h-9ZM5.5 19.5a2 2 0 1 0 0-.01M18.5 19.5a2 2 0 1 0 0-.01"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15v3M12 10v8M17 6v12"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 19a2 2 0 0 0 1.8 3h12.4A2 2 0 0 0 20 19l-6-10V3M7 15h10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9 5 3h14l2 6M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v8h14v-8M10 21v-5h4v5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></symbol>
+  </defs>
+</svg>
+<div class="sa-note" role="note">Demonstração da vitrine do cliente: cardápio e preços da Marmitaria da Ana (restaurante fictício), tirados do banco local do MarmitaFlow em 20/12/2026, 10:13.
+O pedido é simulado nesta página: nada é cobrado, enviado nem salvo no banco, e o andamento anda mais rápido que o de verdade. Cupons para testar: <b>BEMVINDO10</b> (10% na primeira compra) e <b>MARMITA5</b> (R$ 5 em pedidos a partir de R$ 60).</div>
+<div id="store" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+'use strict';
+// crypto.randomUUID só existe em contexto seguro: sem ele, o código do pedido sai de getRandomValues
+if (typeof crypto.randomUUID !== 'function') crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const UI = (() => {
+
+// Utilidades de interface: HTML seguro, formatação, janelas, avisos e tradução dos erros do banco.
+
+// ── HTML seguro: tudo que entra em ${} é escapado, a não ser que venha de outro h`` ou de raw() ──
+class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const raw = s => new Safe(String(s ?? ''));
+const part = v => v instanceof Safe ? v.s : Array.isArray(v) ? v.map(part).join('') : v === false || v === null || v === undefined ? '' : esc(v);
+const h = (strings, ...vals) => new Safe(strings.reduce((out, s, i) => out + s + (i < vals.length ? part(vals[i]) : ''), ''));
+const setHtml = (el, v) => { el.innerHTML = part(v); };   // aceita h``, listas de h`` e texto puro (que é escapado)
+
+// ── formatação ──
+const brlFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = cents => brlFmt.format(Number(cents ?? 0) / 100);
+const num = (v, d = 0) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: d }).format(Number(v ?? 0));
+const toDate = v => v instanceof Date ? v : new Date(v);
+const hhmm = v => v ? toDate(v).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '–';
+const dmy = v => v ? toDate(v).toLocaleDateString('pt-BR') : '–';
+const dmyhm = v => v ? `${dmy(v)} ${hhmm(v)}` : '–';
+const isoDay = (d = new Date()) => { const x = toDate(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const dayOnly = v => v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);   // colunas date vêm como meia-noite UTC
+const dayBr = v => { const [y, m, d] = dayOnly(v).split('-'); return `${d}/${m}/${y}`; };
+function ago(v) {
+  const s = Math.max(0, Math.round((Date.now() - toDate(v).getTime()) / 1000));
+  if (s < 60) return 'agora'; const m = Math.floor(s / 60); if (m < 60) return `há ${m} min`;
+  const hr = Math.floor(m / 60); return hr < 24 ? `há ${hr} h` : `há ${Math.floor(hr / 24)} d`;
+}
+const until = v => { const m = Math.round((toDate(v).getTime() - Date.now()) / 60000); return m <= 0 ? `${-m} min de atraso` : `em ${m} min`; };
+const phoneFmt = p => { const d = String(p ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : (p ?? '–'); };
+const cents = v => Math.round(Number(String(v).replace(/\./g, '').replace(',', '.')) * 100);      // "12,50" → 1250
+const reais = c => (Number(c) / 100).toFixed(2).replace('.', ',');
+
+// ── pedidos: rótulos e cores por etapa ──
+const MOD = { delivery: 'Entrega', pickup: 'Retirada', dine_in: 'No local' };
+const CHANNEL = { storefront: 'Loja online', whatsapp: 'WhatsApp', counter: 'Balcão' };
+const PAY = { cash: 'Dinheiro', pix: 'Pix (direto para a loja)', credit_card: 'Cartão de crédito (na maquininha)', debit_card: 'Cartão de débito (na maquininha)' };
+function orderLabel(status, modality) {
+  switch (status) {
+    case 'pending_confirmation': return 'Aguardando a loja confirmar';
+    case 'confirmed': return 'Confirmado';
+    case 'preparing': return 'Em preparo';
+    case 'ready': return modality === 'delivery' ? 'Pronto para entrega' : modality === 'dine_in' ? 'Pronto para servir' : 'Pronto para retirada';
+    case 'out_for_delivery': return 'Saiu para entrega';
+    case 'completed': return modality === 'delivery' ? 'Entregue' : modality === 'dine_in' ? 'Servido' : 'Retirado';
+    case 'cancelled': return 'Cancelado';
+    default: return status;
+  }
+}
+const stClass = status => ({ pending_confirmation: 'novo', confirmed: 'novo', preparing: 'preparo', ready: 'pronto', out_for_delivery: 'rota', completed: 'entregue', cancelled: 'cancelado' }[status] ?? 'entregue');
+const DELIVERY_STATUS = { awaiting_driver: 'Aguardando entregador', driver_assigned: 'Entregador atribuído', out_for_delivery: 'Em rota', delivered: 'Entregue', problem: 'Com problema', cancelled: 'Cancelada' };
+const PROBLEM = { customer_absent: 'Cliente ausente', wrong_address: 'Endereço errado', refused: 'Cliente recusou', vehicle: 'Problema com o veículo', other: 'Outro' };
+const RESOLUTION = { retry: 'Tentar de novo (o mesmo entregador)', reassign: 'Passar para outro entregador', cancelled: 'Cancelar o pedido' };
+const ROLE_NAME = { owner: 'Proprietário', manager: 'Gerente', attendant: 'Atendente', kitchen: 'Cozinha', driver: 'Entregador', finance: 'Financeiro' };
+
+// ── erros do banco em português ──
+const ERRORS = {
+  forbidden: 'Você não tem permissão para isso.', unauthenticated: 'Entre novamente para continuar.', not_found: 'Não encontrado.',
+  invalid_transition: 'Esse pedido não pode ir para essa etapa agora.', reason_required: 'Informe o motivo.', order_not_found: 'Pedido não encontrado.',
+  store_closed: 'A loja está fechada agora.', store_unavailable: 'A loja não está aceitando pedidos.', empty_cart: 'Adicione ao menos um item.',
+  product_unavailable: 'Um dos produtos está indisponível.', option_group_min: 'Faltam escolhas obrigatórias em algum produto.', option_group_max: 'Há escolhas demais em algum produto.',
+  below_minimum: 'O pedido está abaixo do mínimo da loja.', delivery_unavailable: 'Não entregamos nesse bairro.', modality_not_enabled: 'Essa modalidade está desligada.',
+  method_not_enabled: 'Essa forma de pagamento está desligada.', price_changed: 'O preço mudou. Confira o novo total.', invalid_phone: 'Telefone inválido.', invalid_email: 'E-mail inválido.',
+  invalid_customer: 'Informe o nome e o telefone do cliente.', invalid_address: 'Endereço incompleto.', coupon_invalid: 'Cupom inválido.', too_many_pending_orders: 'Esse cliente já tem pedidos demais aguardando confirmação da loja.',
+  cancel_not_allowed: 'Esse pedido não pode mais ser cancelado.', cancel_via_delivery: 'Pedido em rota: cancele pela entrega, resolvendo o problema.', full_refund_required: 'Pedido já confirmado: a devolução, se houver, é sempre total.',
+  invalid_partial_amount: 'Valor parcial inválido.', refund_exceeds_paid: 'A devolução passa do valor recebido.', payment_not_refundable: 'Só dá para devolver um pagamento que já foi recebido.', payment_not_registrable: 'O recebimento só pode ser registrado depois que a loja confirmar o pedido.', payment_already_registered: 'O recebimento desse pedido já foi registrado.', invalid_change: 'O troco precisa ser para um valor igual ou maior que o total, e só vale para dinheiro.',
+  refund_not_failed: 'Só reembolsos que falharam podem ser tentados de novo.', driver_inactive: 'Esse entregador está inativo.', driver_not_found: 'Entregador não encontrado.',
+  delivery_not_found: 'Entrega não encontrada.', invalid_delivery_transition: 'Essa entrega não pode ir para essa etapa agora.', no_open_problem: 'Essa entrega não tem problema em aberto.',
+  incident_required: 'Registre o problema antes.', invalid_resolution: 'Escolha como resolver.', plan_feature_unavailable: 'Esse recurso não faz parte do plano atual.',
+  plan_limit_products: 'Limite de produtos do plano atingido.', plan_limit_users: 'Limite de usuários do plano atingido.', plan_limit_branches: 'Limite de unidades do plano atingido.',
+  zone_district_overlap: 'Esse bairro já está em outra região ativa.', item_not_found: 'Insumo não encontrado.', invalid_quantity: 'Quantidade inválida.', invalid_kind: 'Tipo de movimento inválido.',
+  invalid_cost: 'Custo inválido.', coupon_in_use: 'Cupom já usado: só dá para encerrar ou ajustar o limite.', coupon_code_immutable: 'O código do cupom não muda.', max_uses_below_used: 'O limite não pode ficar abaixo dos usos já feitos.',
+  last_owner: 'A loja precisa ter ao menos um proprietário ativo.', role_not_found: 'Papel não encontrado.', user_not_found: 'Usuário não encontrado.', member_not_found: 'Membro não encontrado.',
+  customer_anonymized: 'Esse cliente já foi anonimizado.', customer_not_found: 'Cliente não encontrado.', request_not_found: 'Pedido do titular não encontrado.', note_required: 'Explique o motivo da recusa.', price_history_locked: 'O histórico de preços não pode ser alterado: para mudar o preço, defina um novo.', use_anonymize: 'Pedido de eliminação só se conclui anonimizando o cliente.', request_closed: 'Esse pedido do titular já foi encerrado.', invalid_note: 'O texto ficou grande demais.', request_type_mismatch: 'Esse pedido do titular é de outro tipo.',
+  invalid_period: 'Período inválido.', nothing_to_close: 'Não há movimento novo para fechar.', branch_address_required: 'Preencha o endereço da unidade antes de ativar.',
+  slug_taken: 'Esse endereço de loja já existe.', invalid_data: 'Algum campo está inválido. Confira os valores.', template_invalid_placeholder: 'O texto usa um campo desconhecido entre {{ }}.',
+  message_not_pending: 'Essa mensagem já foi tratada.', invalid_phone_number: 'Telefone inválido.', invalid_mode: 'Modo inválido.', payments_not_configured: 'A loja ainda não tem conta de pagamento.',
+  too_many_tenants: 'Limite de restaurantes por usuário atingido.', not_platform_admin: 'Só o administrador da plataforma pode fazer isso.', invalid_plan_key: 'Chave de plano inválida.',
+  unknown_limit: 'Limite desconhecido.', invalid_limit: 'Valor de limite inválido.', unknown_feature: 'Recurso desconhecido.', invalid_feature: 'Valor de recurso inválido.',
+  invalid_credentials: 'E-mail ou senha incorretos.', too_many_attempts: 'Muitas tentativas erradas. Aguarde alguns minutos.', wrong_password: 'A senha atual não confere.',
+  password_too_short: 'A senha precisa ter ao menos 8 caracteres.', password_too_long: 'A senha pode ter no máximo 72 caracteres.',
+  password_too_weak: 'Essa senha é fácil de adivinhar (ou é igual ao seu e-mail). Escolha outra.', password_unchanged: 'A nova senha precisa ser diferente da atual.',
+  password_mismatch: 'As duas senhas novas são diferentes.', session_expired: 'Sua sessão venceu. Entre de novo.',
+};
+function errMsg(e) {
+  const code = e?.code ?? String(e?.message ?? e);
+  if (ERRORS[code]) return ERRORS[code];
+  return `Não foi possível concluir (${String(code).slice(0, 120)}).`;
+}
+
+// ── avisos e janelas ──
+function toast(msg, kind = 'ok') {
+  const box = document.getElementById('toasts');
+  const t = document.createElement('div'); t.className = 'toast'; t.dataset.kind = kind; t.textContent = msg; t.setAttribute('role', 'status');
+  box.append(t); setTimeout(() => t.remove(), kind === 'err' ? 6000 : 3200);
+}
+
+/** Abre uma janela. `body` é h``; os botões com data-close fecham. Devolve uma Promise com o resultado de onSubmit (ou null se fechou). */
+function openDialog({ title, body, submit = 'Salvar', cancel = 'Cancelar', danger = false, size = '', onSubmit, footerExtra, hideFooter = false, onOpen }) {
+  return new Promise(resolve => {
+    const dlg = document.createElement('dialog'); dlg.className = `dlg ${size}`;
+    setHtml(dlg, h`<form method="dialog" novalidate>
+      <div class="dlg-h"><h2>${title}</h2><button type="button" class="btn icon" data-close aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <div class="dlg-b">${body}</div>
+      ${hideFooter ? '' : h`<div class="dlg-f"><span class="err" data-err role="alert"></span>${footerExtra ?? ''}
+        ${cancel ? h`<button type="button" class="btn" data-close>${cancel}</button>` : ''}
+        ${onSubmit ? h`<button type="submit" class="btn ${danger ? 'danger' : 'primary'}" data-submit>${submit}</button>` : ''}</div>`}
+    </form>`);
+    document.body.append(dlg);
+    let done = false;
+    const finish = v => { if (done) return; done = true; if (dlg.open) dlg.close(); dlg.remove(); resolve(v); };
+    dlg.addEventListener('close', () => finish(null));
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) finish(null); });
+    const form = dlg.querySelector('form');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!onSubmit) return;
+      const btn = dlg.querySelector('[data-submit]'); const err = dlg.querySelector('[data-err]');
+      err.textContent = ''; btn.disabled = true;
+      try {
+        const r = await onSubmit(formData(form), dlg);
+        if (r !== false) finish(r ?? true);
+      } catch (ex) { err.textContent = errMsg(ex); }
+      finally { btn.disabled = false; }
+    });
+    dlg.showModal();
+    dlg.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+    dlg.__finish = finish;
+    onOpen?.(dlg, finish);
+  });
+}
+const closeDialogs = () => document.querySelectorAll('dialog.dlg').forEach(d => d.__finish?.(null));
+
+function formData(form) {
+  const out = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === 'checkbox') out[el.name] = el.checked;
+    else if (el.type === 'radio') { if (el.checked) out[el.name] = el.value; }
+    else if (el.type === 'select-multiple') out[el.name] = [...el.selectedOptions].map(o => o.value);
+    else out[el.name] = el.value;
+  }
+  return out;
+}
+
+async function confirmBox(message, { title = 'Confirmar', ok = 'Confirmar', danger = false } = {}) {
+  const r = await openDialog({ title, size: 'sm', body: h`<p>${message}</p>`, submit: ok, danger, onSubmit: () => true });
+  return r === true;
+}
+
+/** Liga ações por data-act em um elemento: <button data-act="x" data-id="1"> chama handlers.x(id, elemento, evento). */
+function wire(root, handlers) {
+  root.addEventListener('click', async e => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !root.contains(el)) return;
+    const fn = handlers[el.dataset.act];
+    if (!fn) return;
+    if (el.tagName === 'A') e.preventDefault();
+    if (el.disabled) return;
+    el.disabled = true;
+    try { await fn(el.dataset.id, el, e); }
+    catch (ex) { toast(errMsg(ex), 'err'); if (!(ex?.code || ex?.message)) console.error(ex); }
+    finally { el.disabled = false; }
+  });
+}
+
+const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`);
+const badge = (text, kind = '') => h`<span class="badge ${kind}">${text}</span>`;
+const empty = (text, action = '') => h`<div class="empty"><p>${text}</p>${action}</div>`;
+const field = (label, control, hint = '') => h`<div class="field"><label>${label}</label>${control}${hint ? h`<span class="hint">${hint}</span>` : ''}</div>`;
+const options = (list, selected) => list.map(([v, l]) => h`<option value="${v}" ${String(v) === String(selected) ? raw('selected') : ''}>${l}</option>`);
+const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+return { esc, raw, h, setHtml, brl, num, hhmm, dmy, dmyhm, isoDay, dayOnly, dayBr, ago, until, phoneFmt, cents, reais, MOD, CHANNEL, PAY, orderLabel, stClass, DELIVERY_STATUS, PROBLEM, RESOLUTION, ROLE_NAME, errMsg, toast, openDialog, closeDialogs, formData, confirmBox, wire, icon, badge, empty, field, options, debounce };
+})();
+const CART = (() => {
+const { brl } = UI;
+// Regras puras da vitrine do cliente: carrinho, opções, horários, textos e erros. Sem DOM, então os testes rodam no Node.
+// O preço mostrado aqui é só uma prévia: quem manda é o banco (store_quote e create_order recalculam tudo).
+
+
+// ── cardápio ──
+function indexMenu(menu) {
+  const byId = new Map();
+  for (const c of menu?.categories ?? []) for (const p of c.products) byId.set(p.id, { ...p, category: c.name, categoryId: c.id });
+  return byId;
+}
+
+const optionsOf = p => (p.groups ?? []).flatMap(g => g.options.map(o => ({ ...o, groupId: g.id, group: g.name })));
+
+/** Opções marcadas de fábrica (respeitando o máximo de cada grupo). */
+function defaultSelection(p) {
+  const out = [];
+  for (const g of p.groups ?? []) out.push(...g.options.filter(o => o.default && o.available).slice(0, g.max).map(o => o.id));
+  return out;
+}
+
+function groupRule(g) {
+  if (g.max === 1) return g.min >= 1 ? 'Escolha 1' : 'Escolha até 1 (opcional)';
+  if (g.min >= 1 && g.min === g.max) return `Escolha ${g.max}`;
+  if (g.min >= 1) return `Escolha de ${g.min} a ${g.max}`;
+  return `Escolha até ${g.max} (opcional)`;
+}
+
+/** Confere as escolhas de um produto: devolve o que falta ou sobra, por grupo. */
+function checkChoices(p, selectedIds) {
+  const sel = new Set(selectedIds);
+  const problems = [];
+  for (const g of p.groups ?? []) {
+    const n = g.options.filter(o => sel.has(o.id)).length;
+    if (n < g.min) problems.push({ groupId: g.id, group: g.name, kind: 'min', missing: g.min - n });
+    if (n > g.max) problems.push({ groupId: g.id, group: g.name, kind: 'max', extra: n - g.max });
+  }
+  for (const id of sel) {
+    const o = optionsOf(p).find(x => x.id === id);
+    if (!o) problems.push({ kind: 'invalid', id });
+    else if (!o.available) problems.push({ kind: 'unavailable', id, name: o.name });
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+const unitPrice = (p, selectedIds) => {
+  const sel = new Set(selectedIds);
+  return Number(p.price_cents) + optionsOf(p).filter(o => sel.has(o.id)).reduce((s, o) => s + Number(o.price_delta_cents), 0);
+};
+
+/** Menor preço possível: o base mais as opções obrigatórias mais baratas. Serve para o «a partir de». */
+function fromPrice(p) {
+  let v = Number(p.price_cents ?? 0);
+  for (const g of p.groups ?? []) {
+    if (g.min < 1) continue;
+    const deltas = g.options.filter(o => o.available).map(o => Number(o.price_delta_cents)).sort((a, b) => a - b);
+    v += deltas.slice(0, g.min).reduce((s, x) => s + x, 0);
+  }
+  return v;
+}
+
+// ── carrinho ──
+const lineKey = (productId, optionIds, notes) => `${productId}|${[...optionIds].sort().join(',')}|${(notes ?? '').trim().toLowerCase()}`;
+
+function addLine(lines, { productId, optionIds = [], notes = '', qty = 1 }) {
+  const key = lineKey(productId, optionIds, notes);
+  const at = lines.findIndex(l => l.key === key);
+  if (at >= 0) return lines.map((l, i) => i === at ? { ...l, qty: Math.min(50, l.qty + qty) } : l);
+  return [...lines, { key, productId, optionIds: [...optionIds], notes: (notes ?? '').trim(), qty: Math.min(50, qty) }];
+}
+const setQty = (lines, key, qty) => qty <= 0 ? lines.filter(l => l.key !== key) : lines.map(l => l.key === key ? { ...l, qty: Math.min(50, qty) } : l);
+const removeLine = (lines, key) => lines.filter(l => l.key !== key);
+
+/** Junta a linha do carrinho com o cardápio de agora: preço atual, nomes e se ainda dá para pedir. */
+function resolveLine(line, index) {
+  const p = index.get(line.productId);
+  if (!p) return { ...line, ok: false, reason: 'Não está mais no cardápio', name: 'Item removido', unit: 0, total: 0, optionNames: [] };
+  const choices = checkChoices(p, line.optionIds);
+  const unit = p.price_cents == null ? 0 : unitPrice(p, line.optionIds);
+  let reason = null;
+  if (!p.available) reason = 'Indisponível agora';
+  else if (!choices.ok) reason = choices.problems.some(x => x.kind === 'unavailable' || x.kind === 'invalid') ? 'Uma opção ficou indisponível' : 'Faltam escolhas';
+  const names = optionsOf(p).filter(o => line.optionIds.includes(o.id)).map(o => o.name);
+  return { ...line, product: p, name: p.name, ok: reason === null, reason, unit, total: unit * line.qty, optionNames: names };
+}
+
+function summarize(lines, index) {
+  const resolved = lines.map(l => resolveLine(l, index));
+  return { lines: resolved, count: resolved.reduce((s, l) => s + l.qty, 0), subtotal: resolved.reduce((s, l) => s + l.total, 0), problems: resolved.filter(l => !l.ok) };
+}
+
+/** O que vai para create_order / store_quote. */
+// «troco para quanto»: aceita 50, 50,00 ou 1.250,50; devolve centavos (ou undefined)
+function parseReais(v) {
+  const s = String(v ?? '').trim(); if (!s) return undefined;
+  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : undefined;
+}
+
+function buildPayload({ branchId, modality, method, customer, address, notes, coupon, lines, consent, checkoutToken, expectedTotal, changeFor }) {
+  const p = {
+    modality, payment_method: method, branch_id: branchId || undefined,
+    change_for_cents: method === 'cash' ? parseReais(changeFor) : undefined,
+    customer: { name: (customer?.name ?? '').trim(), phone: (customer?.phone ?? '').trim(), email: (customer?.email ?? '').trim() || undefined },
+    items: lines.map(l => ({ product_id: l.productId, quantity: l.qty, options: l.optionIds, notes: l.notes || undefined })),
+    notes: (notes ?? '').trim() || undefined,
+    coupon_code: (coupon ?? '').trim() ? coupon.trim().toUpperCase() : undefined,
+    consent: { whatsapp: !!consent?.whatsapp, marketing: !!consent?.marketing },
+    policy_version: 'demo-v0',
+    checkout_token: checkoutToken || undefined,
+    expected_total_cents: expectedTotal ?? undefined,
+  };
+  if (modality === 'delivery') {
+    p.address = Object.fromEntries(Object.entries({
+      street: address?.street?.trim(), number: address?.number?.trim(), complement: address?.complement?.trim(), district: address?.district,
+      city: address?.city, state: address?.state, reference: address?.reference?.trim(),
+    }).filter(([, v]) => v));
+  }
+  return p;
+}
+
+// ── entrega ──
+/** Lista plana de bairros atendidos, com a taxa de cada região. */
+function districtOptions(zones) {
+  const out = [];
+  for (const z of zones ?? []) for (const d of z.districts) out.push({ district: d, zone: z.name, fee_cents: z.fee_cents, min_order_cents: z.min_order_cents, free_above_cents: z.free_above_cents });
+  return out.sort((a, b) => a.district.localeCompare(b.district, 'pt-BR'));
+}
+function feeText(d) {
+  if (d.free_above_cents != null) return `${brl(d.fee_cents)} · grátis acima de ${brl(d.free_above_cents)}`;
+  return Number(d.fee_cents) === 0 ? 'Grátis' : brl(d.fee_cents);
+}
+
+// ── telefone ──
+const phoneDigits = v => String(v ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
+function maskPhone(v) {
+  const d = phoneDigits(v);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+const phoneOk = v => /^\d{10,11}$/.test(phoneDigits(v));
+
+// ── horários ──
+const DAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const hm = m => `${String(Math.floor(Math.min(m, 1439) / 60)).padStart(2, '0')}:${String(Math.min(m, 1439) % 60).padStart(2, '0')}`;
+/** "Todos os dias, 24 horas" · "seg a sex 11:00–15:00 · sáb 11:00–14:00". */
+function hoursSummary(hours) {
+  if (!hours?.length) return '';
+  const per = new Map();
+  for (const h of hours) {
+    const t = h.opens_min === 0 && h.closes_min >= 1440 ? '24 horas' : `${hm(h.opens_min)}–${hm(h.closes_min)}`;
+    per.set(h.weekday, [...(per.get(h.weekday) ?? []), t]);
+  }
+  const days = [1, 2, 3, 4, 5, 6, 0].filter(d => per.has(d)).map(d => ({ d, t: per.get(d).join(' e ') }));
+  if (days.length === 7 && days.every(x => x.t === days[0].t)) return `Todos os dias, ${days[0].t}`;
+  const groups = [];
+  for (const x of days) { const last = groups.at(-1); if (last && last.t === x.t && last.days.at(-1) === (x.d + 6) % 7 && x.d !== 1) last.days.push(x.d); else groups.push({ t: x.t, days: [x.d] }); }
+  return groups.map(g => `${g.days.length >= 3 ? `${DAY[g.days[0]]} a ${DAY[g.days.at(-1)]}` : g.days.map(d => DAY[d]).join(' e ')} ${g.t}`).join(' · ');
+}
+
+// ── pedido acompanhado pelo cliente ──
+function customerStatus(status, modality) {
+  switch (status) {
+    case 'pending_confirmation': return 'Aguardando a loja confirmar';
+    case 'confirmed': return 'Pedido confirmado';
+    case 'preparing': return 'Em preparo';
+    case 'ready': return modality === 'delivery' ? 'Pronto, aguardando o entregador' : 'Pronto para retirar';
+    case 'out_for_delivery': return 'Saiu para entrega';
+    case 'completed': return modality === 'delivery' ? 'Entregue' : 'Retirado';
+    case 'cancelled': return 'Cancelado';
+    default: return status;
+  }
+}
+const FINAL = new Set(['completed', 'cancelled']);
+/** Etapas da barra de progresso (cancelado não tem barra). */
+function progressSteps(modality) {
+  return modality === 'delivery'
+    ? [['confirmed', 'Confirmado'], ['preparing', 'Em preparo'], ['out_for_delivery', 'A caminho'], ['completed', 'Entregue']]
+    : [['confirmed', 'Confirmado'], ['preparing', 'Em preparo'], ['ready', 'Pronto'], ['completed', 'Retirado']];
+}
+// Em que etapa da barra o pedido está (-1: ainda nenhuma). Entrega pronta continua em «Em preparo» até o entregador sair.
+const POS = {
+  pickup: { pending_confirmation: -1, confirmed: 0, preparing: 1, ready: 2, completed: 3 },
+  delivery: { pending_confirmation: -1, confirmed: 0, preparing: 1, ready: 1, out_for_delivery: 2, completed: 3 },
+};
+const progressIndex = (status, modality) => POS[modality === 'delivery' ? 'delivery' : 'pickup'][status] ?? -1;
+const countdown = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+
+// ── erros do banco, em linguagem de cliente ──
+const COUPON = {
+  not_found: 'Esse cupom não existe.', inactive: 'Esse cupom não está mais valendo.', not_started: 'Esse cupom ainda não começou a valer.', expired: 'Esse cupom já venceu.',
+  channel: 'Esse cupom não vale para pedidos pela loja online.', first_order_only: 'Esse cupom é só para o primeiro pedido.', exhausted: 'Esse cupom já foi todo usado.',
+  customer_limit: 'Você já usou esse cupom o máximo de vezes.', no_eligible_products: 'Esse cupom não vale para os itens do carrinho.', no_discount: 'Esse cupom não dá desconto neste pedido.',
+  coupons_not_available: 'Esta loja não aceita cupons.',
+};
+function storeError(e) {
+  const code = e?.code ?? String(e?.message ?? e); const d = e?.detail ?? {};
+  switch (code) {
+    case 'store_closed': return 'A loja está fechada agora. Você pode ver o cardápio e pedir quando abrir.';
+    case 'store_unavailable': return 'Esta loja não está recebendo pedidos no momento.';
+    case 'empty_cart': return 'Seu carrinho está vazio.';
+    case 'product_unavailable': return 'Um item do carrinho ficou indisponível. Confira o carrinho e tente de novo.';
+    case 'option_unavailable': case 'option_invalid': case 'option_duplicate': return 'Uma das opções escolhidas não está mais disponível. Edite o item e escolha de novo.';
+    case 'option_group_min': case 'option_group_max': return 'Confira as escolhas obrigatórias dos itens do carrinho.';
+    case 'below_minimum': return `O pedido mínimo da loja é ${brl(d.min_order_cents)}.`;
+    case 'delivery_unavailable': return d.reason === 'below_zone_minimum' ? `Para esse bairro o pedido mínimo é ${brl(d.min_order_cents)}.` : 'Ainda não entregamos nesse bairro. Escolha retirada ou outro bairro.';
+    case 'modality_not_enabled': return 'Essa forma de receber não está disponível agora.';
+    case 'method_not_enabled': return 'Essa forma de pagamento não está disponível agora.';
+    case 'payments_not_configured': return 'A loja ainda não definiu como receber o pagamento.';
+    case 'invalid_change': return d.total_cents ? `O troco precisa ser para um valor a partir de ${brl(d.total_cents)}.` : 'Confira o valor do troco (só vale para dinheiro).';
+    case 'coupon_invalid': return d.reason === 'min_order' ? `Esse cupom vale para pedidos a partir de ${brl(d.min_order_cents)}.` : (COUPON[d.reason] ?? 'Cupom inválido.');
+    case 'invalid_phone': return 'Confira o telefone, com DDD.';
+    case 'invalid_customer': return 'Informe seu nome e telefone.';
+    case 'invalid_email': return 'Confira o e-mail.';
+    case 'invalid_address': return 'Preencha o endereço completo (rua e bairro).';
+    case 'too_many_pending_orders': return 'Este telefone já tem pedidos aguardando a loja confirmar. Se não foram feitos por você, ligue para a loja: ela faz o seu pedido pelo atendimento.';
+    case 'storefront_busy': return 'A loja recebeu muitos pedidos ainda sem confirmação neste momento. Tente de novo em alguns minutos ou ligue para a loja.';
+    case 'price_changed': return 'O valor do pedido mudou. Confira o novo total e confirme de novo.';
+    case 'invalid_quantity': case 'too_many_items': return 'Quantidade inválida em algum item.';
+    case 'invalid_notes': return 'A observação ficou grande demais.';
+    case 'cancel_not_allowed': return 'Esse pedido não pode mais ser cancelado por aqui. Fale com a loja.';
+    case 'order_not_found': return 'Pedido não encontrado.';
+    case 'customer_anonymized': return 'Os dados deste pedido já foram apagados a pedido seu. Não há mais o que ajustar por aqui.';
+    case 'too_many_changes': return 'Você mudou isso várias vezes seguidas. Tente de novo daqui a pouco ou fale com a loja.';
+    case 'too_many_requests': return 'Você já fez vários pedidos hoje. Aguarde a resposta da loja ou ligue para ela.';
+    case 'invalid_note': return 'O texto ficou grande demais (máximo de 500 letras).';
+    case 'invalid_type': case 'invalid_purpose': case 'invalid_value': return 'Não foi possível registrar. Atualize a página e tente de novo.';
+    default: return 'Não foi possível concluir agora. Tente de novo em instantes.';
+  }
+}
+
+// ── privacidade (auditoria M5) ──
+/** Caixas do fechamento do pedido. Todas nascem DESMARCADAS: consentimento não pode vir pré-marcado. Só vale o que a pessoa escolheu antes. */
+function consentDefaults(me) {
+  return { wa: me?.wa === true, mk: me?.mk === true, remember: me?.remember === true };
+}
+/** Direitos que o cliente pode pedir pela vitrine. A loja confere quem pede e responde. */
+const REQUEST_TYPES = [
+  { type: 'access', title: 'Saber quais dados vocês têm de mim', hint: 'A loja confere quem está pedindo e entrega uma cópia dos dados.' },
+  { type: 'correction', title: 'Corrigir meus dados', hint: 'Diga o que está errado (nome ou e-mail, por exemplo). O telefone identifica você e não muda por aqui.' },
+  { type: 'portability', title: 'Receber uma cópia dos meus dados', hint: 'A loja entrega um arquivo com os seus dados.' },
+  { type: 'deletion', title: 'Apagar meus dados', hint: 'Apaga nome, telefone, e-mail e endereços. Os pedidos ficam nas contas da loja, sem identificar você. Não dá para desfazer.' },
+];
+const REQUEST_STATUS = { open: 'Recebido', in_progress: 'Em andamento', done: 'Concluído', rejected: 'Recusado' };
+const requestTitle = type => REQUEST_TYPES.find(r => r.type === type)?.title ?? type;
+/** Quanto tempo a loja guarda os dados, dito do jeito que o sistema de fato age. */
+function retentionText(months) {
+  return Number(months) > 0
+    ? `A loja anonimiza os dados de quem fica ${months} meses sem comprar. Você pode pedir a eliminação antes disso, quando quiser.`
+    : 'A loja ainda não definiu por quanto tempo guarda os dados. Você pode pedir a eliminação quando quiser.';
+}
+
+return { indexMenu, defaultSelection, groupRule, checkChoices, unitPrice, fromPrice, lineKey, addLine, setQty, removeLine, resolveLine, summarize, parseReais, buildPayload, districtOptions, feeText, phoneDigits, maskPhone, phoneOk, hoursSummary, customerStatus, FINAL, progressSteps, progressIndex, countdown, storeError, consentDefaults, REQUEST_TYPES, REQUEST_STATUS, requestTitle, retentionText };
+})();
+// «Banco» de brinquedo da vitrine para a página única de demonstração (sem servidor e sem o banco de verdade).
+// Imita as funções públicas que a vitrine chama: store_info, store_menu, store_zones, store_quote, create_order, track_order e customer_cancel_order.
+// O cardápio, as regiões de entrega e os cupons vêm de uma foto do banco de demonstração (`snap`); preço, taxa e cupom são recalculados aqui
+// com as mesmas regras (o teste compara com o banco de verdade). O andamento do pedido é acelerado, para dar para assistir.
+// `C` são as regras puras da vitrine (panel/js/loja/cart.mjs), recebidas por parâmetro para o mesmo código servir no Node e na página.
+
+// segundos depois do pagamento aprovado em que cada etapa começa
+const DEMO_STEPS = {
+  delivery: [['confirmed', 0], ['preparing', 12], ['ready', 40], ['out_for_delivery', 55], ['completed', 90]],
+  pickup: [['confirmed', 0], ['preparing', 12], ['ready', 40], ['completed', 75]],
+};
+const CONFIRM_AFTER_MS = 8000;                              // na demonstração a «loja» confirma sozinha depois disso (na loja de verdade, quem confirma é a equipe)
+const CANCEL_OK = new Set(['pending_confirmation', 'confirmed']);
+
+function createDemoStore({ snap, C, now = () => Date.now(), uuid = () => globalThis.crypto.randomUUID(), storage = null }) {
+  const { info, menu, zones, coupons } = snap;
+  const index = C.indexMenu(menu);
+  const err = (code, detail) => Object.assign(new Error(code), { code, detail: detail ?? {} });
+  const KEY = `mf-demo-store:${snap.slug}`;
+
+  // ── estado (guardado no aparelho quando dá) ──
+  let state = { seq: snap.next_number ?? 100, orders: [] };
+  try { const s = JSON.parse(storage?.getItem(KEY)); if (s?.orders) state = s; } catch { /* começa do zero */ }
+  const persist = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* sem espaço: segue sem guardar */ } };
+  const iso = ms => new Date(ms).toISOString();
+
+  // ── cotação: preço, taxa de entrega e cupom, sempre recalculados aqui ──
+  function quote(slug, p) {
+    if (slug !== snap.slug) throw err('store_not_found');
+    if (info.paused || !info.modalities.length) throw err('store_unavailable');
+    if (!info.open) throw err('store_closed');
+    if (!['delivery', 'pickup'].includes(p.modality)) throw err('invalid_modality');
+    if (!info.modalities.includes(p.modality)) throw err('modality_not_enabled');
+    if (!info.payment_methods.length) throw err('payments_not_configured');
+    if (!info.payment_methods.includes(p.payment_method)) throw err('method_not_enabled');
+    const items = p.items ?? [];
+    if (!items.length) throw err('empty_cart');
+
+    let subtotal = 0; const lines = [];
+    for (const it of items) {
+      const q = it.quantity;
+      if (!Number.isInteger(q) || q < 1 || q > 50) throw err('invalid_quantity');
+      if (it.notes && String(it.notes).length > 200) throw err('invalid_notes');
+      const prod = index.get(it.product_id);
+      if (!prod) throw err('product_unavailable', { reason: 'product_not_found' });
+      if (!prod.available) throw err('product_unavailable', { reason: 'product_unavailable' });
+      const chosen = it.options ?? [];
+      if (new Set(chosen).size !== chosen.length) throw err('option_duplicate');
+      const all = (prod.groups ?? []).flatMap(g => g.options.map(o => ({ ...o, group: g })));
+      for (const id of chosen) {
+        const o = all.find(x => x.id === id);
+        if (!o) throw err('option_invalid');
+        if (!o.available) throw err('option_unavailable');
+      }
+      for (const g of prod.groups ?? []) {
+        const n = g.options.filter(o => chosen.includes(o.id)).length;
+        if (n < g.min) throw err('option_group_min');
+        if (n > g.max) throw err('option_group_max');
+      }
+      const unit = C.unitPrice(prod, chosen);
+      subtotal += unit * q;
+      lines.push({ name: prod.name, notes: it.notes ?? null, options: all.filter(o => chosen.includes(o.id)).map(o => o.name), quantity: q, line_total_cents: unit * q });
+    }
+    if (subtotal < Number(info.min_order_cents ?? 0)) throw err('below_minimum', { min_order_cents: info.min_order_cents });
+
+    let fee = 0;
+    if (p.modality === 'delivery') {
+      const a = p.address ?? {};
+      if (!a.street || !a.district) throw err('invalid_address', { field: a.street ? 'district' : 'street' });
+      const z = zones.find(x => x.districts.includes(a.district));
+      if (!z) throw err('delivery_unavailable', { reason: 'district_not_served' });
+      if (subtotal < Number(z.min_order_cents)) throw err('delivery_unavailable', { reason: 'below_zone_minimum', min_order_cents: z.min_order_cents });
+      fee = z.free_above_cents != null && subtotal >= Number(z.free_above_cents) ? 0 : Number(z.fee_cents);
+    }
+
+    let discount = 0, code = null;
+    if (p.coupon_code) {
+      const c = coupons.find(x => x.code === String(p.coupon_code).trim().toUpperCase());
+      const bad = reason => err('coupon_invalid', { reason, min_order_cents: c?.min_order_cents });
+      if (!c) throw bad('not_found');
+      const t = now();
+      if (c.starts_at && t < Date.parse(c.starts_at)) throw bad('not_started');
+      if (c.ends_at && t > Date.parse(c.ends_at)) throw bad('expired');
+      if (!(c.channels ?? []).includes('storefront')) throw bad('channel');
+      if (subtotal < Number(c.min_order_cents)) throw bad('min_order');
+      if (c.first_order_only) {
+        const phone = C.phoneDigits(p.customer?.phone);
+        if (phone && state.orders.some(o => o.phone === phone && reached(o, t).length > 0)) throw bad('first_order_only');
+      }
+      discount = c.kind === 'percent' ? Math.round(subtotal * Number(c.value) / 100) : Number(c.value);
+      if (c.max_discount_cents != null) discount = Math.min(discount, Number(c.max_discount_cents));
+      discount = Math.min(discount, subtotal);
+      if (discount <= 0) throw bad('no_discount');
+      code = c.code;
+    }
+    return { quote: { coupon_code: code, total_cents: subtotal - discount + fee, discount_cents: discount, subtotal_cents: subtotal, delivery_fee_cents: fee }, lines };
+  }
+
+  // ── andamento: sai do tempo desde a confirmação da loja (`paidAt` guarda o instante da confirmação), sem relógio rodando ──
+  const stepsOf = o => DEMO_STEPS[o.modality === 'delivery' ? 'delivery' : 'pickup'];
+  function reached(o, t) {
+    if (!o.paidAt) return [];
+    return stepsOf(o).filter(([, s]) => o.paidAt + s * 1000 <= t && (!o.cancelledAt || o.paidAt + s * 1000 <= o.cancelledAt));
+  }
+  function statusOf(o, t) {
+    if (o.cancelledAt && o.cancelledAt <= t) return 'cancelled';
+    return reached(o, t).at(-1)?.[0] ?? 'pending_confirmation';
+  }
+  const view = (o, t = now()) => {
+    const status = statusOf(o, t);
+    const payStatus = o.cancelledAt ? 'cancelled' : 'pending';                  // na demonstração nada é recebido: o pagamento é na entrega ou na retirada
+    const timeline = [{ at: iso(o.createdAt), status: 'pending_confirmation' }, ...reached(o, t).map(([s, secs]) => ({ at: iso(o.paidAt + secs * 1000), status: s }))];
+    if (status === 'cancelled') timeline.push({ at: iso(o.cancelledAt), status: 'cancelled' });
+    const promisedMin = Number(info.prep_time_min) + (o.modality === 'delivery' ? Number(info.delivery_time_min) : 0);
+    return {
+      items: o.items, store: { name: info.name, slug: snap.slug, phone: info.contact_phone }, number: o.number,
+      refund: null,
+      status, payment: { method: o.method, status: payStatus, amount_cents: o.total, change_for_cents: o.change ?? null }, modality: o.modality, timeline,
+      created_at: iso(o.createdAt), promised_at: reached(o, t).length ? iso(o.paidAt + promisedMin * 60000) : null, total_cents: o.total, cancel_allowed: CANCEL_OK.has(status),
+      discount_cents: o.discount, subtotal_cents: o.subtotal, delivery_fee_cents: o.fee,
+      delay: null,                                   // a cozinha não existe na vitrine de demonstração: ninguém avisa atraso (no banco de verdade, vem da cozinha)
+    };
+  };
+  const byToken = tok => state.orders.find(o => o.token === tok);
+
+  // ── as funções públicas ──
+  const rpc = {
+    store_info: ({ slug }) => (slug === snap.slug ? structuredClone(info) : null),
+    store_menu: ({ slug }) => (slug === snap.slug ? structuredClone(menu) : null),
+    store_zones: ({ slug }) => (slug === snap.slug ? structuredClone(zones) : null),
+    store_quote: ({ slug, in: p }) => quote(slug, p).quote,
+    create_order: ({ slug, in: p }) => {
+      const phone = C.phoneDigits(p.customer?.phone);
+      if (String(p.customer?.name ?? '').trim().length < 2) throw err('invalid_customer');
+      if (!/^\d{10,11}$/.test(phone)) throw err('invalid_phone');
+      if (p.customer?.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.customer.email)) throw err('invalid_email');
+      if (p.notes && String(p.notes).length > 500) throw err('invalid_notes');
+      const again = p.checkout_token && state.orders.find(o => o.checkoutToken === p.checkout_token);
+      if (again) return { ...created(again), idempotent_replay: true };
+      if (state.orders.filter(o => o.phone === phone && statusOf(o, now()) === 'pending_confirmation').length >= 3) throw err('too_many_pending_orders');
+      const { quote: q, lines } = quote(slug, p);
+      if (p.expected_total_cents != null && Number(p.expected_total_cents) !== q.total_cents) throw err('price_changed', { total_cents: q.total_cents });
+      const t = now();
+      const o = {
+        id: uuid(), token: (uuid() + uuid()).replace(/-/g, ''), number: ++state.seq, checkoutToken: p.checkout_token ?? null, modality: p.modality, method: p.payment_method,
+        items: lines, subtotal: q.subtotal_cents, discount: q.discount_cents, fee: q.delivery_fee_cents, total: q.total_cents, coupon: q.coupon_code, phone,
+        createdAt: t, change: p.change_for_cents ?? null, paidAt: t + CONFIRM_AFTER_MS, cancelledAt: null, payId: uuid(), reference: `MF-${uuid().replace(/-/g, '').slice(0, 20).toUpperCase()}`,
+      };
+      state.orders.push(o); persist();
+      return { ...created(o), idempotent_replay: false };
+    },
+    track_order: ({ public_token }) => { const o = byToken(public_token); return o ? view(o) : null; },
+    customer_cancel_order: ({ public_token }) => {
+      const o = byToken(public_token); if (!o) throw err('order_not_found');
+      const t = now();
+      if (!CANCEL_OK.has(statusOf(o, t))) throw err('cancel_not_allowed');
+      o.cancelledAt = t;
+      persist();
+      return { refund_cents: 0 };
+    },
+  };
+  const created = o => ({
+    status: 'pending_confirmation', payment: { id: o.payId, method: o.method, status: 'pending', reference: o.reference, amount_cents: o.total, change_for_cents: o.change ?? null },
+    order_id: o.id, total_cents: o.total, public_token: o.token, discount_cents: o.discount, display_number: o.number, subtotal_cents: o.subtotal, delivery_fee_cents: o.fee,
+  });
+
+  return {
+    /** Chama uma função pública pelo nome, como o `db.rpc` do painel. */
+    rpc: (name, args = {}) => { const fn = rpc[name]; if (!fn) throw err('unknown_function', { name }); return fn(args); },
+    /** Só para teste: os pedidos guardados. */
+    _orders: () => state.orders,
+  };
+}
+
+const SNAP = {"slug":"marmitaria-da-ana","info":{"logo":null,"name":"Marmitaria da Ana","open":true,"slug":"marmitaria-da-ana","hours":[{"weekday":0,"opens_min":0,"closes_min":1440},{"weekday":1,"opens_min":0,"closes_min":1440},{"weekday":2,"opens_min":0,"closes_min":1440},{"weekday":3,"opens_min":0,"closes_min":1440},{"weekday":4,"opens_min":0,"closes_min":1440},{"weekday":5,"opens_min":0,"closes_min":1440},{"weekday":6,"opens_min":0,"closes_min":1440}],"banner":null,"paused":false,"branches":[{"id":"ed8ae7f3-80f9-43c6-81f7-9e2083aeca82","city":"Curitiba","name":"Matriz","open":true,"state":"PR","number":"120","street":"Rua das Flores","default":true,"district":"Centro"}],"modalities":["delivery","pickup"],"description":"Comida caseira feita todo dia, entregue quentinha.","contact_phone":"41999990000","prep_time_min":40,"whatsapp_phone":null,"min_order_cents":0,"payment_methods":["cash","pix","credit_card","debit_card"],"delivery_time_min":30},"menu":{"open":true,"branch_id":"ed8ae7f3-80f9-43c6-81f7-9e2083aeca82","categories":[{"id":"7dbaf397-3f96-44bc-bda0-c5c5202320bc","name":"Marmitas","products":[{"id":"b51f9061-4c26-4455-850a-90512a7fec13","kind":"simple","name":"Marmita Tradicional","image":null,"groups":[],"featured":true,"available":true,"description":"Arroz, feijão, bife acebolado, farofa e salada.","price_cents":2500,"unavailable_reason":null},{"id":"f7b1411e-3aab-4bda-acb6-cac512c0025c","kind":"simple","name":"Feijoada completa","image":null,"groups":[],"featured":false,"available":true,"description":"Feijoada, couve, laranja, arroz e farofa.","price_cents":3200,"unavailable_reason":null},{"id":"0c9d5872-3cc2-4ae8-9970-54f0992d5541","kind":"simple","name":"Marmita Fit","image":null,"groups":[],"featured":false,"available":true,"description":"Arroz integral, frango grelhado, legumes no vapor.","price_cents":2900,"unavailable_reason":null},{"id":"0a00a576-b492-4056-ab11-65eac9715046","kind":"simple","name":"Strogonoff de frango","image":null,"groups":[],"featured":false,"available":true,"description":"Com arroz branco e batata palha.","price_cents":2700,"unavailable_reason":null}]},{"id":"cfe902c9-8726-4414-8bee-19c568b19502","name":"Monte a sua","products":[{"id":"5570f816-309d-4f2f-8d82-2e0298a35333","kind":"customizable","name":"Monte a sua marmita","image":null,"groups":[{"id":"285fc7f4-fdfb-4b42-85aa-ab54251ff978","max":3,"min":0,"name":"Acompanhamentos","role":"side","options":[{"id":"95e0566a-83aa-480e-bcb8-3b7b8cd4fcfd","name":"Arroz","default":false,"available":true,"price_delta_cents":0},{"id":"55f2a67d-7c48-4a94-b8e4-254865e6c344","name":"Farofa","default":false,"available":true,"price_delta_cents":150},{"id":"f332687e-4dbf-43d4-aade-640cfb577e1f","name":"Feijão","default":false,"available":true,"price_delta_cents":0},{"id":"c7254ecd-278d-4efb-8f7a-982cb6bd4754","name":"Purê de batata","default":false,"available":true,"price_delta_cents":200},{"id":"502dce07-5d14-4cd0-beb0-64be795ba219","name":"Salada","default":false,"available":true,"price_delta_cents":0}]},{"id":"55ba0d8c-795d-4db1-a8f8-66a65ed7d75f","max":1,"min":1,"name":"Proteína","role":"protein","options":[{"id":"4b84328d-71f4-430d-ad1e-a62da6468379","name":"Bife acebolado","default":false,"available":true,"price_delta_cents":500},{"id":"89a99534-7954-4ba3-b20a-face418864a8","name":"Carne de panela","default":false,"available":true,"price_delta_cents":400},{"id":"e689d4ce-5863-489e-8da5-00e29c7ca365","name":"Filé de peixe","default":false,"available":true,"price_delta_cents":600},{"id":"d3146c9d-e2b0-4b5b-a5e0-c35068a05c66","name":"Frango grelhado","default":false,"available":true,"price_delta_cents":0}]}],"featured":true,"available":true,"description":"Escolha a proteína e os acompanhamentos.","price_cents":2200,"unavailable_reason":null}]},{"id":"35029ebf-f2d1-469f-908d-bd6002a659da","name":"Bebidas","products":[{"id":"9f30afa3-ec79-4888-b9de-bbd742b3892f","kind":"simple","name":"Refrigerante lata","image":null,"groups":[],"featured":false,"available":true,"description":null,"price_cents":600,"unavailable_reason":null},{"id":"5c7fb635-143e-4e8c-95c8-051bf0d4f575","kind":"simple","name":"Suco natural 400ml","image":null,"groups":[],"featured":false,"available":true,"description":"Laranja, limão ou maracujá.","price_cents":800,"unavailable_reason":null},{"id":"baa2efe9-7fb7-4a98-bb70-6cbb466740ba","kind":"simple","name":"Água mineral","image":null,"groups":[],"featured":false,"available":true,"description":null,"price_cents":400,"unavailable_reason":null}]},{"id":"8b7f5fee-a722-427f-af65-c4d8560e983e","name":"Sobremesas","products":[{"id":"55ca7055-2440-46e7-9dfb-44fc5b37abb9","kind":"simple","name":"Brigadeiro","image":null,"groups":[],"featured":false,"available":true,"description":null,"price_cents":400,"unavailable_reason":null},{"id":"253fecda-34ec-482a-9e63-c1edd2e2993d","kind":"simple","name":"Pudim de leite","image":null,"groups":[],"featured":false,"available":true,"description":"Fatia generosa com calda de caramelo.","price_cents":900,"unavailable_reason":null}]}]},"zones":[{"name":"Bairros próximos","districts":["Batel","Água Verde","Bigorrilho"],"fee_cents":900,"min_order_cents":0,"free_above_cents":null},{"name":"Centro","districts":["Centro","São Francisco"],"fee_cents":600,"min_order_cents":0,"free_above_cents":8000},{"name":"Zona sul","districts":["Portão","Santa Quitéria"],"fee_cents":1400,"min_order_cents":0,"free_above_cents":null}],"coupons":[{"code":"BEMVINDO10","description":"10% na primeira compra","kind":"percent","value":10,"max_discount_cents":1500,"min_order_cents":0,"starts_at":null,"ends_at":null,"first_order_only":true,"channels":["storefront","whatsapp","counter"]},{"code":"MARMITA5","description":"R$ 5 em pedidos a partir de R$ 60","kind":"fixed","value":500,"max_discount_cents":null,"min_order_cents":6000,"starts_at":null,"ends_at":null,"first_order_only":false,"channels":["storefront","whatsapp","counter"]}],"next_number":100};
+const NAV = { h: '#/loja/' + SNAP.slug, get hash() { return this.h; }, set hash(v) { this.h = v; NAV.onchange?.(); } };
+const LOJA = (() => {
+const { h, raw, setHtml, brl, icon, toast, hhmm, phoneFmt } = UI;
+const C = CART;
+// Vitrine do cliente: cardápio, sacola, checkout e acompanhamento do pedido, falando com o banco como visitante (papel anon).
+// O visitante só chama as funções públicas (store_info, store_menu, store_zones, store_quote, create_order, track_order, customer_cancel_order,
+// privacy_notice, my_privacy, my_set_consent, my_open_request);
+// o preço, o cupom, a taxa e o horário são sempre decididos pelo banco. Não há pagamento online: o cliente escolhe como vai pagar
+// (dinheiro, maquininha ou Pix direto para a loja), paga na entrega ou na retirada, e a loja confirma o pedido e registra o recebimento.
+
+
+
+const MOD = { delivery: 'Entrega', pickup: 'Retirada na loja' };
+const PAYN = { cash: ['Dinheiro', 'na entrega ou retirada'], pix: ['Pix', 'direto para a loja'], credit_card: ['Cartão de crédito', 'na maquininha'], debit_card: ['Cartão de débito', 'na maquininha'] };
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const addrLine = b => b ? `${[b.street, b.number].filter(Boolean).join(', ')}${b.district ? ` — ${b.district}` : ''}${b.city ? `, ${b.city}${b.state ? `/${b.state}` : ''}` : ''}` : '';
+
+// ── ilustração do produto (não há fotos neste ambiente) ──
+const PALETTES = [['#fdf0d5', '#e08a2e', '#7a4b1e', '#5aa24a'], ['#e6f2dc', '#5aa24a', '#c4572b', '#e0b13a'], ['#f8e3df', '#c4572b', '#8a5a2b', '#e0b13a'], ['#e3ecf7', '#4b7fc0', '#e08a2e', '#5aa24a']];
+const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+function art(p) {
+  const [bg, a, b, c] = PALETTES[hash(p.id) % PALETTES.length];
+  const kind = /bebida|suco|refri|agua|drink/.test(norm(p.category)) ? 'drink' : /sobremesa|doce/.test(norm(p.category)) ? 'sweet' : 'meal';
+  const body = kind === 'drink'
+    ? `<rect x="40" y="14" width="20" height="12" rx="3" fill="#d7dbde"/><path d="M38 28h24l4 10v46a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V38Z" fill="${a}"/><rect x="36" y="52" width="28" height="18" rx="4" fill="#fff" opacity=".85"/>`
+    : kind === 'sweet'
+      ? `<ellipse cx="50" cy="74" rx="34" ry="8" fill="#fff" stroke="#c9ced2" stroke-width="2"/><path d="M22 68c0-20 12-34 28-34s28 14 28 34Z" fill="${b}"/><circle cx="50" cy="30" r="6" fill="${a}"/>`
+      : `<rect x="12" y="34" width="76" height="46" rx="9" fill="#fff" stroke="#c9ced2" stroke-width="2"/><rect x="17" y="39" width="35" height="36" rx="6" fill="${a}"/><rect x="55" y="39" width="28" height="16" rx="5" fill="${c}"/><rect x="55" y="58" width="28" height="17" rx="5" fill="${b}"/>`;
+  return raw(`<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="${bg}"/>${body}</svg>`);
+}
+
+async function mountStore(root, { api, driver, slug }) {
+  const db = api.anon();
+  const k = n => `mf-loja:${slug}:${n}`;
+  const load = (n, d) => { try { return JSON.parse(localStorage.getItem(k(n))) ?? d; } catch { return d; } };
+  const save = (n, v) => { try { localStorage.setItem(k(n), JSON.stringify(v)); } catch { /* sem espaço: segue sem guardar */ } };
+
+  const S = {
+    info: null, menu: null, index: new Map(), zones: [], branchId: null,
+    lines: load('cart', []), me: load('me', {}), orders: load('orders', []),
+    q: '', co: null, checkoutToken: crypto.randomUUID(), route: null,
+  };
+  const timers = new Set(); const stops = [];
+  const every = (fn, ms) => { const t = setInterval(fn, ms); timers.add(t); return t; };
+  const clearTimers = () => { timers.forEach(clearInterval); timers.clear(); };
+  const home = `#/loja/${slug}`;
+  const $ = sel => root.querySelector(sel);
+  const dialogs = () => root.querySelectorAll('dialog[open]');
+
+  // ── janelas (folha que sobe de baixo no celular) ──
+  function sheet(inner, onClose) {
+    const dlg = document.createElement('dialog'); dlg.className = 'sheet';
+    setHtml(dlg, inner); root.append(dlg);
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => { dlg.remove(); if (!dialogs().length) document.body.style.overflow = ''; onClose?.(); });
+    document.body.style.overflow = 'hidden';
+    dlg.showModal();
+    return dlg;
+  }
+  const closeBtn = h`<button type="button" class="btn icon" data-close aria-label="Fechar">${icon('x')}</button>`;
+  const closeAll = () => dialogs().forEach(d => d.close());
+
+  // ── dados ──
+  async function loadStore() {
+    S.info = await db.rpc('store_info', { slug });
+    if (!S.info) { S.menu = null; return; }
+    S.menu = await db.rpc('store_menu', { slug });
+    S.index = C.indexMenu(S.menu);
+    S.branchId = S.menu?.branch_id ?? S.info.branches?.[0]?.id ?? null;
+    S.zones = S.info.modalities.includes('delivery') ? (await db.rpc('store_zones', { slug, branch: S.branchId })) ?? [] : [];
+  }
+  const canOrder = () => !!S.info && S.info.open && !S.info.paused && S.info.modalities.length > 0;
+  const closedWhy = () => !S.info ? '' : !S.info.modalities.length ? 'A loja não está recebendo pedidos pelo site no momento.' : S.info.paused ? 'A loja pausou os pedidos por enquanto.' : !S.info.open ? `A loja está fechada agora.${C.hoursSummary(S.info.hours) ? ` Horário: ${C.hoursSummary(S.info.hours)}.` : ''} Você pode montar a sacola e pedir quando abrir.` : '';
+  const saveCart = () => save('cart', S.lines);
+  const branch = () => S.info?.branches?.find(b => b.id === S.branchId) ?? S.info?.branches?.[0];
+
+  // ── estrutura fixa da página ──
+  function shell() {
+    setHtml(root, h`
+      <header class="top"><div class="top-in">
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="34" height="9" rx="3" fill="var(--accent)"/><path d="M6 17h28l-3 17a3 3 0 0 1-3 2.5H12a3 3 0 0 1-3-2.5Z" fill="var(--ink)"/><path d="M12 24h16" stroke="var(--surface)" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="sf-who"><b id="sf-name">Carregando…</b><span class="meta" id="sf-meta"></span></div>
+        <a class="btn" href="${home}/pedidos" id="sf-orders"><span class="sf-long">Meus </span>pedidos<i class="dot" id="sf-orders-n" hidden></i></a>
+      </div></header>
+      <div id="sf-notice" class="notice" role="status" hidden></div>
+      <div id="sf-main"><div class="page"><div class="sf-skel"></div><div class="sf-skel"></div></div></div>
+      <button type="button" class="cartbar" data-act="cart" id="sf-cartbar" hidden></button>`);
+  }
+
+  function paintTop() {
+    $('#sf-name').textContent = S.info?.name ?? 'Loja não encontrada';
+    setHtml($('#sf-meta'), S.info ? h`<span>${S.info.modalities.map(m => MOD[m]?.split(' ')[0]).join(' e ') || 'Cardápio'}</span><em class="pill ${canOrder() ? '' : 'off'}">${canOrder() ? 'Aberto agora' : S.info.paused ? 'Pausado' : 'Fechado'}</em>` : '');
+    $('#sf-orders').hidden = !S.info;
+    const n = $('#sf-orders-n'); n.hidden = !S.orders.length; n.textContent = String(S.orders.length);
+    const nt = $('#sf-notice'); const why = closedWhy(); nt.hidden = !why || S.route?.page === 'notfound'; nt.textContent = why;
+    document.title = S.info ? `${S.info.name} · Pedidos online` : 'Loja não encontrada';
+  }
+
+  // ═════════════ cardápio ═════════════
+  function paintMenuPage() {
+    const i = S.info;
+    setHtml($('#sf-main'), h`<div class="wrap">
+      <div class="col-menu">
+        <section class="hero" aria-labelledby="hero-t">
+          <p class="kicker">Peça sem cadastro</p>
+          <h1 id="hero-t">${i.name}</h1>
+          ${i.description ? h`<p>${i.description}</p>` : ''}
+          <ul class="hero-tags">
+            ${i.modalities.map(m => h`<li>${MOD[m]}</li>`)}
+            <li>Pagamento online</li>
+            ${C.hoursSummary(i.hours) ? h`<li>${C.hoursSummary(i.hours)}</li>` : ''}
+          </ul>
+        </section>
+        <div class="sf-search">${icon('search')}<input id="sf-q" type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" autocomplete="off" value="${S.q}"></div>
+        <nav id="sf-chips" class="sf-chips" aria-label="Categorias"></nav>
+        <div id="sf-menu"></div>
+        <footer class="foot">
+          <p>Modo demonstração: nenhum pagamento é cobrado de verdade e os pedidos ficam só neste computador.</p>
+          ${branch() ? h`<p>${branch().name}: ${addrLine(branch())}</p>` : ''}
+          ${i.contact_phone ? h`<p>Telefone da loja: <a href="tel:${i.contact_phone}">${phoneFmt(i.contact_phone)}</a></p>` : ''}
+          <a href="${home}/privacidade">Privacidade e seus dados</a>
+          <a href="#/">Abrir o painel do restaurante</a>
+        </footer>
+      </div>
+      <aside class="col-cart" id="sf-aside" aria-label="Seu pedido"></aside>
+    </div>`);
+    paintMenu(); paintCart();
+  }
+
+  function paintMenu() {
+    const q = norm(S.q);
+    const cats = (S.menu?.categories ?? []).map(c => ({ ...c, products: c.products.filter(p => !q || norm(`${p.name} ${p.description ?? ''}`).includes(q)) })).filter(c => c.products.length);
+    setHtml($('#sf-chips'), cats.length > 1 ? cats.map(c => h`<button type="button" class="sf-chip" data-act="cat" data-id="${c.id}">${c.name}</button>`) : '');
+    setHtml($('#sf-menu'), cats.length ? cats.map(c => h`<section class="cat" id="cat-${c.id}"><h2>${c.name}</h2><div class="items">${c.products.map(p => itemCard({ ...p, category: c.name }))}</div></section>`)
+      : h`<div class="sf-empty"><p>${q ? 'Nada no cardápio com esse nome.' : 'O cardápio ainda está vazio.'}</p></div>`);
+  }
+
+  function itemCard(p) {
+    const off = !p.available;
+    const from = !off && C.fromPrice(p) > Number(p.price_cents);
+    const reason = p.unavailable_reason === 'no_price' ? 'Sem preço' : /stock|esgot/.test(p.unavailable_reason ?? '') ? 'Esgotado' : 'Indisponível agora';
+    return h`<article class="item ${off ? 'off' : ''}" ${off ? '' : raw(`data-act="open" data-id="${p.id}" role="button" tabindex="0"`)} aria-label="${p.name}">
+      <div class="item-t"><h3>${p.name}</h3>${p.description ? h`<p>${p.description}</p>` : ''}
+        <div class="item-f">${p.price_cents == null ? '' : h`<span class="sf-price">${from ? h`<small>a partir de</small>` : ''}${brl(from ? C.fromPrice(p) : p.price_cents)}</span>`}
+          ${p.featured ? h`<span class="sf-tag star">Destaque</span>` : ''}${off ? h`<span class="sf-tag warn">${reason}</span>` : ''}</div></div>
+      <div class="thumb">${art(p)}${off ? '' : h`<button type="button" class="add" data-act="quick" data-id="${p.id}" aria-label="Adicionar ${p.name}">${icon('plus')}</button>`}</div>
+    </article>`;
+  }
+
+  // ═════════════ sacola ═════════════
+  function cartInner() {
+    const sm = C.summarize(S.lines, S.index);
+    if (!sm.lines.length) return h`<div class="sf-empty"><p>Sua sacola está vazia. Toque no + de um item para começar.</p></div>`;
+    const min = Number(S.info.min_order_cents ?? 0);
+    const below = min > sm.subtotal;
+    return h`
+      <div class="cl">${sm.lines.map(l => h`<div class="cl-i">
+        <div><b>${l.name}</b>${l.optionNames.length ? h`<small>${l.optionNames.join(', ')}</small>` : ''}${l.notes ? h`<small>Obs.: ${l.notes}</small>` : ''}${l.ok ? '' : h`<small class="bad">${l.reason}</small>`}</div>
+        <div class="v">${l.ok ? brl(l.total) : ''}</div>
+        <div class="ctl">
+          <div class="sf-stepper"><button type="button" data-act="dec" data-id="${l.key}" aria-label="Menos um ${l.name}">${icon('minus')}</button><output aria-label="Quantidade">${l.qty}</output><button type="button" data-act="inc" data-id="${l.key}" aria-label="Mais um ${l.name}">${icon('plus')}</button></div>
+          ${l.product && l.ok && (l.product.groups?.length || true) ? h`<button type="button" class="link" data-act="edit" data-id="${l.key}">Editar</button>` : ''}
+          <button type="button" class="link bad" data-act="del" data-id="${l.key}">Remover</button>
+        </div></div>`)}</div>
+      ${sm.problems.length ? h`<div class="alert bad">${icon('alert')}<span>Alguns itens não podem ser pedidos agora. <button type="button" class="link" data-act="clean">Remover esses itens</button></span></div>` : ''}
+      <div class="sum"><div class="line"><span>Subtotal</span><span class="lead"></span><span class="v">${brl(sm.subtotal)}</span></div>
+        <small class="hint">Taxa de entrega e cupom entram no próximo passo.</small></div>
+      ${below ? h`<div class="alert">${icon('alert')}<span>Pedido mínimo da loja: ${brl(min)}. Faltam ${brl(min - sm.subtotal)}.</span></div>` : ''}
+      <button type="button" class="btn accent block" data-act="checkout" ${!canOrder() || below || sm.problems.length ? 'disabled' : ''}>${canOrder() ? 'Finalizar pedido' : S.info.paused ? 'Pedidos pausados' : 'Loja fechada'}</button>`;
+  }
+
+  function paintCart() {
+    const sm = C.summarize(S.lines, S.index);
+    const aside = $('#sf-aside'); if (aside) setHtml(aside, h`<section class="sf-cart"><h2>Seu pedido</h2>${cartInner()}</section>`);
+    const sheetBody = $('#sf-cartsheet'); if (sheetBody) { if (!sm.lines.length) closeAll(); else setHtml(sheetBody, cartInner()); }
+    const bar = $('#sf-cartbar');
+    bar.hidden = !sm.lines.length || S.route?.page !== 'menu';
+    if (!bar.hidden) setHtml(bar, h`<span><span class="n">${sm.count}</span> &nbsp;Ver sacola</span><span class="v">${brl(sm.subtotal)}</span>`);
+    const n = $('#sf-orders-n'); if (n) { n.hidden = !S.orders.length; n.textContent = String(S.orders.length); }
+  }
+
+  const bump = (key, qty) => { S.lines = C.setQty(S.lines, key, qty); saveCart(); paintCart(); };
+
+  // ═════════════ produto ═════════════
+  function openProduct(p, edit) {
+    let sel = edit ? [...edit.optionIds] : C.defaultSelection(p);
+    let qty = edit?.qty ?? 1;
+    const pr = { ...p };
+    const dlg = sheet(h`<div class="sh-h"><h2>${edit ? 'Editar item' : 'Adicionar ao pedido'}</h2>${closeBtn}</div>
+      <div class="sh-b"><div class="sh-art"><div class="thumb">${art(pr)}</div><div><h2>${p.name}</h2>${p.description ? h`<p>${p.description}</p>` : ''}</div></div>
+        <div id="pg-groups" class="sf-stack"></div>
+        <div class="field"><label for="pg-notes">Observação (opcional)</label><textarea id="pg-notes" maxlength="200" placeholder="Ex.: sem cebola">${edit?.notes ?? ''}</textarea><span class="counter" id="pg-count"></span></div></div>
+      <div class="sh-f" id="pg-foot"></div>`);
+    const paint = () => {
+      const res = C.checkChoices(p, sel);
+      setHtml(dlg.querySelector('#pg-groups'), (p.groups ?? []).map(g => {
+        const n = g.options.filter(o => sel.includes(o.id)).length;
+        const radio = g.max === 1;
+        return h`<fieldset class="grp" data-g="${g.id}"><div class="sf-grp-h"><h3>${g.name}</h3>${g.min >= 1 ? h`<span class="req ${n >= g.min ? 'ok' : ''}">Obrigatório</span>` : h`<span class="opt-tag">Opcional</span>`}${radio && g.min === 0 && n ? h`<button type="button" class="link" data-clear="${g.id}">Limpar</button>` : ''}</div>
+          <p class="rule">${C.groupRule(g)}${g.max > 1 ? ` · ${n} de ${g.max}` : ''}</p>
+          ${g.options.map(o => {
+            const on = sel.includes(o.id); const dis = !o.available || (!radio && !on && n >= g.max);
+            return h`<label class="opt ${radio ? '' : 'chk'} ${dis ? 'dis' : ''}"><input type="${radio ? 'radio' : 'checkbox'}" name="g-${g.id}" value="${o.id}" data-g="${g.id}" ${on ? raw('checked') : ''} ${dis ? raw('disabled') : ''}>
+              <span class="mk"></span><span class="on">${o.name}${o.available ? '' : h` <span class="esg">Esgotado</span>`}</span>${Number(o.price_delta_cents) ? h`<span class="ov">+ ${brl(o.price_delta_cents)}</span>` : ''}</label>`;
+          })}</fieldset>`;
+      }));
+      const missing = res.problems.filter(x => x.kind === 'min').map(x => x.group);
+      const total = C.unitPrice(p, sel) * qty;
+      setHtml(dlg.querySelector('#pg-foot'), h`<div class="sf-stepper"><button type="button" data-q="-1" aria-label="Menos um">${icon('minus')}</button><output aria-label="Quantidade">${qty}</output><button type="button" data-q="1" aria-label="Mais um">${icon('plus')}</button></div>
+        <button type="button" class="btn accent" data-ok ${res.ok ? '' : 'disabled'}>${res.ok ? `${edit ? 'Salvar' : 'Adicionar'} · ${brl(total)}` : `Falta escolher: ${missing[0] ?? 'opções'}`}</button>`);
+    };
+    const notes = dlg.querySelector('#pg-notes'); const count = dlg.querySelector('#pg-count');
+    const cnt = () => { count.textContent = `${notes.value.length}/200`; }; notes.addEventListener('input', cnt); cnt();
+    dlg.addEventListener('change', e => {
+      const el = e.target; if (!el.dataset.g) return;
+      const g = p.groups.find(x => x.id === el.dataset.g); const ids = g.options.map(o => o.id);
+      if (g.max === 1) sel = [...sel.filter(id => !ids.includes(id)), el.value];
+      else sel = el.checked ? [...sel, el.value] : sel.filter(id => id !== el.value);
+      paint();
+    });
+    dlg.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) return dlg.close();
+      const clr = e.target.closest('[data-clear]');
+      if (clr) { const g = p.groups.find(x => x.id === clr.dataset.clear); sel = sel.filter(id => !g.options.some(o => o.id === id)); return paint(); }
+      const dq = e.target.closest('[data-q]'); if (dq) { qty = Math.max(1, Math.min(50, qty + Number(dq.dataset.q))); return paint(); }
+      if (e.target.closest('[data-ok]')) {
+        if (!C.checkChoices(p, sel).ok) return;
+        if (edit) S.lines = C.removeLine(S.lines, edit.key);
+        S.lines = C.addLine(S.lines, { productId: p.id, optionIds: sel, notes: notes.value, qty });
+        saveCart(); paintCart(); dlg.close(); toast(edit ? 'Item atualizado' : `${p.name} na sacola`);
+      }
+    });
+    paint();
+  }
+
+  const openCart = () => sheet(h`<div class="sh-h"><h2>Seu pedido</h2>${closeBtn}</div><div class="sh-b" id="sf-cartsheet">${cartInner()}</div>`).addEventListener('click', e => { if (e.target.closest('[data-close]')) e.currentTarget.close(); });
+
+  // ═════════════ checkout ═════════════
+  function initCheckout() {
+    const me = S.me ?? {};
+    const mods = S.info.modalities, pays = S.info.payment_methods;
+    S.co = {
+      modality: mods.includes(me.modality) ? me.modality : mods[0], method: pays.includes(me.method) ? me.method : pays[0],
+      name: me.name ?? '', phone: me.phone ?? '', email: me.email ?? '', remember: C.consentDefaults(me).remember,
+      district: me.district ?? '', street: me.street ?? '', number: me.number ?? '', complement: me.complement ?? '', reference: me.reference ?? '',
+      notes: '', change: '', couponInput: '', coupon: '', couponMsg: '', wa: C.consentDefaults(me).wa, mk: C.consentDefaults(me).mk,
+      quote: null, qErr: { district: '', general: '' }, qSeq: 0,
+    };
+  }
+
+  const payload = (withToken) => {
+    const f = S.co; const b = branch();
+    return C.buildPayload({
+      branchId: S.branchId, modality: f.modality, method: f.method, customer: { name: f.name, phone: f.phone, email: f.email },
+      address: { street: f.street || (withToken ? '' : 'a informar'), number: f.number, complement: f.complement, district: f.district, city: b?.city, state: b?.state, reference: f.reference },
+      notes: f.notes, changeFor: withToken ? f.change : '', coupon: f.coupon, lines: S.lines, consent: { whatsapp: f.wa, marketing: f.mk },
+      checkoutToken: withToken ? S.checkoutToken : undefined, expectedTotal: withToken ? S.co.quote?.total_cents : undefined,
+    });
+  };
+
+  let qTimer = null;
+  const scheduleQuote = () => { clearTimeout(qTimer); qTimer = setTimeout(runQuote, 250); };
+  async function runQuote() {
+    const f = S.co; if (!f || !$('#co-sum')) return;
+    const seq = ++f.qSeq; const sm = C.summarize(S.lines, S.index);
+    f.qErr = { district: '', general: '' };
+    const done = () => { if (seq === f.qSeq) paintSummary(); };
+    if (!S.info.payment_methods.length) { f.quote = null; f.qErr.general = C.storeError({ code: 'payments_not_configured' }); return done(); }
+    if (f.modality === 'delivery' && !f.district) { f.quote = null; return done(); }
+    const ask = async p => db.rpc('store_quote', { slug, in: p });
+    try {
+      let q;
+      try { q = await ask(payload(false)); }
+      catch (e) {
+        if (e.code !== 'coupon_invalid' || !f.coupon) throw e;
+        f.couponMsg = C.storeError(e); f.coupon = ''; f.couponInput = '';
+        q = await ask(payload(false));
+      }
+      if (seq !== f.qSeq) return;
+      f.quote = q;
+    } catch (e) {
+      if (seq !== f.qSeq) return;
+      f.quote = null;
+      if (e.code === 'delivery_unavailable') f.qErr.district = C.storeError(e); else f.qErr.general = C.storeError(e);
+      if (!['delivery_unavailable', 'below_minimum', 'store_closed', 'store_unavailable', 'payments_not_configured'].includes(e.code)) console.warn('cotação:', e.code, e.detail);
+    }
+    done();
+  }
+
+  function paintSummary() {
+    const f = S.co; const el = $('#co-sum'); if (!el) return;
+    const sm = C.summarize(S.lines, S.index); const q = f.quote;
+    const dist = $('#co-dist-msg'); if (dist) dist.textContent = f.qErr.district;
+    const cm = $('#co-coupon-msg'); if (cm) { cm.className = f.coupon && q?.coupon_code ? 'ok-line' : 'err'; cm.textContent = f.coupon && q?.coupon_code ? `Cupom ${q.coupon_code} aplicado.` : f.couponMsg; }
+    const ci = $('#co-coupon'); if (ci) { ci.value = f.coupon || f.couponInput; ci.disabled = !!f.coupon; }
+    const cb = $('#co-coupon-btn'); if (cb) { cb.textContent = f.coupon ? 'Remover' : 'Aplicar'; cb.dataset.act = f.coupon ? 'coupon-off' : 'coupon-on'; }
+    const eta = S.info.prep_time_min + (f.modality === 'delivery' ? S.info.delivery_time_min : 0);
+    setHtml(el, h`<div class="sum">
+      <div class="line"><span>Subtotal</span><span class="lead"></span><span class="v">${brl(q?.subtotal_cents ?? sm.subtotal)}</span></div>
+      ${q && Number(q.discount_cents) ? h`<div class="line disc"><span>Desconto (${q.coupon_code})</span><span class="lead"></span><span class="v">− ${brl(q.discount_cents)}</span></div>` : ''}
+      ${f.modality === 'delivery' ? h`<div class="line"><span>Entrega</span><span class="lead"></span><span class="v">${q ? (Number(q.delivery_fee_cents) ? brl(q.delivery_fee_cents) : 'Grátis') : '–'}</span></div>` : ''}
+      <div class="line tot"><span>Total</span><span class="lead"></span><span class="v">${q ? brl(q.total_cents) : '–'}</span></div>
+      <small class="hint">Previsão: cerca de ${eta} minutos depois que a loja confirmar o pedido.</small></div>
+      ${f.qErr.general ? h`<div class="alert bad">${icon('alert')}<span>${f.qErr.general}</span></div>` : ''}`);
+    const ok = $('#co-submit'); if (ok) { ok.disabled = !canOrder(); setHtml(ok, q ? `Fazer pedido · ${brl(q.total_cents)}` : 'Fazer pedido'); }
+  }
+
+  function openCheckout() {
+    if (!canOrder()) return toast(closedWhy() || 'A loja não está recebendo pedidos agora.', 'err');
+    closeAll();
+    if (!S.co) initCheckout();
+    const f = S.co, i = S.info, b = branch();
+    const dlg = sheet(h`<div class="sh-h"><h2>Finalizar pedido</h2>${closeBtn}</div>
+      <form class="sh-b" id="co-form" novalidate autocomplete="on">
+        <fieldset class="sec"><legend>Como você quer receber?</legend>
+          <div class="seg" id="co-mod">${i.modalities.map(m => h`<button type="button" data-act="mod" data-id="${m}" aria-pressed="${f.modality === m}">${MOD[m]}<small>${m === 'delivery' ? `~${i.prep_time_min + i.delivery_time_min} min` : `~${i.prep_time_min} min`}</small></button>`)}</div></fieldset>
+        <fieldset class="sec" id="co-addr" ${f.modality === 'delivery' ? '' : 'hidden'}><legend>Endereço de entrega</legend>
+          <p class="hint">Entregamos em ${b?.city ?? 'nossa cidade'}${b?.state ? `/${b.state}` : ''}. Escolha o bairro para ver a taxa.</p>
+          <div class="field" data-f="district"><label for="co-district">Bairro</label><select id="co-district" name="district" autocomplete="off"><option value="">Escolha o bairro</option>${C.districtOptions(S.zones).map(d => h`<option value="${d.district}" ${d.district === f.district ? raw('selected') : ''}>${d.district} · ${C.feeText(d)}</option>`)}</select><span class="err" id="co-dist-msg"></span></div>
+          <div class="row2 rua"><div class="field" data-f="street"><label for="co-street">Rua</label><input id="co-street" name="street" value="${f.street}" autocomplete="address-line1" maxlength="120"><span class="err" data-err></span></div><div class="field"><label for="co-number">Número</label><input id="co-number" name="number" value="${f.number}" inputmode="numeric" maxlength="12"></div></div>
+          <div class="row2"><div class="field"><label for="co-complement">Complemento</label><input id="co-complement" name="complement" value="${f.complement}" maxlength="60"></div><div class="field"><label for="co-reference">Ponto de referência</label><input id="co-reference" name="reference" value="${f.reference}" maxlength="100"></div></div></fieldset>
+        <fieldset class="sec" id="co-pick" ${f.modality === 'pickup' ? '' : 'hidden'}><legend>Retirada</legend><p>${b ? addrLine(b) : 'Endereço da loja'}</p></fieldset>
+        <fieldset class="sec"><legend>Seus dados</legend>
+          <div class="field" data-f="name"><label for="co-name">Nome</label><input id="co-name" name="name" value="${f.name}" autocomplete="name" maxlength="120"><span class="err" data-err></span></div>
+          <div class="field" data-f="phone"><label for="co-phone">WhatsApp ou telefone, com DDD</label><input id="co-phone" name="phone" value="${f.phone}" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(41) 99999-0000"><span class="err" data-err></span></div>
+          <div class="field" data-f="email"><label for="co-email">E-mail (opcional)</label><input id="co-email" name="email" type="email" value="${f.email}" autocomplete="email" maxlength="160"><span class="err" data-err></span></div></fieldset>
+        <fieldset class="sec"><legend>Como vai pagar?</legend>
+          ${i.payment_methods.length ? h`<div class="seg ${i.payment_methods.length > 2 ? 'three' : ''}" id="co-pay">${i.payment_methods.map(m => h`<button type="button" data-act="pay" data-id="${m}" aria-pressed="${f.method === m}">${PAYN[m]?.[0] ?? m}<small>${PAYN[m]?.[1] ?? ''}</small></button>`)}</div>
+            ${f.method === 'cash' ? h`<div class="field"><label for="co-change">Precisa de troco? Para quanto (opcional)</label><input id="co-change" name="change" inputmode="decimal" value="${f.change}" placeholder="Ex.: 50,00" maxlength="12"></div>` : ''}
+            <p class="hint">Você paga na ${f.modality === 'delivery' ? 'entrega' : 'retirada'}, direto à loja. Nada é cobrado pelo site. A loja confirma o pedido antes de começar o preparo.</p>` : h`<div class="alert bad">${icon('alert')}<span>A loja ainda não definiu como receber o pagamento.</span></div>`}</fieldset>
+        <fieldset class="sec"><legend>Cupom</legend>
+          <div class="coupon"><div class="field"><input id="co-coupon" name="coupon" value="${f.coupon || f.couponInput}" placeholder="Tem um cupom?" autocomplete="off" autocapitalize="characters" maxlength="30" aria-label="Código do cupom" ${f.coupon ? raw('disabled') : ''}><span id="co-coupon-msg"></span></div>
+          <button type="button" class="btn" id="co-coupon-btn" data-act="${f.coupon ? 'coupon-off' : 'coupon-on'}">${f.coupon ? 'Remover' : 'Aplicar'}</button></div></fieldset>
+        <div class="field"><label for="co-notes">Observações do pedido (opcional)</label><textarea id="co-notes" name="notes" maxlength="500" placeholder="Ex.: tocar a campainha duas vezes">${f.notes}</textarea></div>
+        <div id="co-sum"></div>
+        <fieldset class="sec"><legend>Avisos e privacidade</legend>
+          <label class="sf-check"><input type="checkbox" name="wa" ${f.wa ? raw('checked') : ''}><span>Quero receber o andamento deste pedido por WhatsApp (opcional).</span></label>
+          <label class="sf-check"><input type="checkbox" name="mk" ${f.mk ? raw('checked') : ''}><span>Aceito receber promoções desta loja (opcional; você retira quando quiser).</span></label>
+          <label class="sf-check"><input type="checkbox" name="remember" ${f.remember ? raw('checked') : ''}><span>Lembrar meus dados neste aparelho para o próximo pedido.</span></label>
+          <p class="hint">Usamos seu nome, telefone e endereço para fazer, entregar e cobrar este pedido. Você acompanha o pedido sem marcar nada acima.</p>
+          <button type="button" class="btn sm" data-act="privacy-notice">Ler o aviso de privacidade</button></fieldset>
+        <p class="err" id="co-err" role="alert"></p>
+      </form>
+      <div class="sh-f"><button type="button" class="btn" data-close>Voltar</button><button type="button" class="btn accent" id="co-submit" data-act="place" disabled>Fazer pedido</button></div>`,
+    () => { clearTimeout(qTimer); });
+    dlg.querySelector('#co-form').addEventListener('submit', e => e.preventDefault());
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
+    paintSummary(); runQuote();
+  }
+
+  // campos do checkout (delegado na raiz: as janelas ficam dentro dela)
+  function onField(e) {
+    const el = e.target; const f = S.co; if (!f || !el.closest('#co-form')) return;
+    const n = el.name; if (!n) return;
+    if (n === 'phone') el.value = C.maskPhone(el.value);
+    if (el.type === 'checkbox') f[n] = el.checked; else if (n === 'coupon') f.couponInput = el.value.toUpperCase(); else f[n] = el.value;
+    el.closest('.field')?.classList.remove('bad'); el.closest('.field')?.querySelector('[data-err]')?.replaceChildren();
+    if (n === 'district') { f.qErr.district = ''; scheduleQuote(); }
+  }
+
+  function validate() {
+    const f = S.co; let first = null;
+    const bad = (field, msg) => { const w = $(`#co-form [data-f="${field}"]`); w?.classList.add('bad'); const er = w?.querySelector('[data-err],.err'); if (er) er.textContent = msg; first ??= w?.querySelector('input,select'); };
+    if (f.name.trim().length < 2) bad('name', 'Informe seu nome.');
+    if (!C.phoneOk(f.phone)) bad('phone', 'Confira o telefone, com DDD.');
+    if (f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) bad('email', 'Confira o e-mail.');
+    if (f.modality === 'delivery') { if (!f.district) bad('district', 'Escolha o bairro.'); if (!f.street.trim()) bad('street', 'Informe a rua.'); }
+    first?.focus();
+    return !first;
+  }
+
+  async function place(btn) {
+    const f = S.co; $('#co-err').textContent = '';
+    if (!validate()) return;
+    if (!f.quote) await runQuote();
+    if (!f.quote) { $('#co-err').textContent = f.qErr.district || f.qErr.general || 'Confira os dados do pedido antes de continuar.'; return; }
+    let r;
+    btn.disabled = true;
+    try { r = await db.rpc('create_order', { slug, in: payload(true) }); }
+    catch (e) {
+      btn.disabled = false;
+      if (e.code === 'price_changed') { await runQuote(); $('#co-err').textContent = C.storeError(e); return; }
+      $('#co-err').textContent = C.storeError(e);
+      if (['product_unavailable', 'option_unavailable', 'option_invalid', 'store_closed'].includes(e.code)) { await loadStore(); paintTop(); paintCart(); }
+      return;
+    }
+    S.orders = [{ token: r.public_token, number: r.display_number, total: r.total_cents, at: new Date().toISOString(), modality: f.modality }, ...S.orders.filter(o => o.token !== r.public_token)].slice(0, 20);
+    save('orders', S.orders);
+    S.me = f.remember ? { name: f.name, phone: f.phone, email: f.email, district: f.district, street: f.street, number: f.number, complement: f.complement, reference: f.reference, modality: f.modality, method: f.method, wa: f.wa, mk: f.mk, remember: true } : { remember: false };
+    save('me', S.me);
+    S.lines = []; saveCart(); S.checkoutToken = crypto.randomUUID(); S.co = null;
+    closeAll(); paintCart();
+    NAV.hash = `${home}/pedido/${r.public_token}`;
+  }
+
+  // ═════════════ acompanhamento ═════════════
+  const stClass = s => s === 'cancelled' ? 'bad' : s === 'pending_confirmation' ? 'warn' : s === 'completed' ? 'ok' : s === 'out_for_delivery' || s === 'ready' ? 'ok' : '';
+  function trackHint(t) {
+    switch (t.status) {
+      case 'pending_confirmation': return 'Recebemos o seu pedido. A loja vai confirmar em breve (ela pode ligar para você). O pagamento é feito na entrega ou na retirada.';
+      case 'confirmed': return t.promised_at ? `${t.delay ? 'Previsão original' : 'Previsão'}: ${hhmm(t.promised_at)}.` : 'A loja recebeu o seu pedido.';
+      case 'preparing': return t.promised_at ? `Estamos preparando. ${t.delay ? 'Previsão original' : 'Previsão'}: ${hhmm(t.promised_at)}.` : 'Estamos preparando o seu pedido.';
+      case 'ready': return t.modality === 'delivery' ? 'Pronto! Falta o entregador sair.' : 'Pronto! Pode vir retirar.';
+      case 'out_for_delivery': return 'O entregador está a caminho.';
+      case 'completed': return t.modality === 'delivery' ? 'Pedido entregue. Bom apetite!' : 'Pedido retirado. Bom apetite!';
+      case 'cancelled': return 'Este pedido foi cancelado.';
+      default: return '';
+    }
+  }
+
+  const headline = t => ({ pending_confirmation: 'Aguardando a loja confirmar', confirmed: 'Pedido confirmado', preparing: 'Estamos preparando', out_for_delivery: 'Está a caminho!' }[t.status]
+    ?? (t.status === 'ready' ? (t.modality === 'delivery' ? 'Pronto, quase saindo' : 'Pronto para retirar') : C.customerStatus(t.status, t.modality)));
+  let lastTrack = '', cd = null;
+  async function showTrack(token, first = false) {
+    let t;
+    try { t = await db.rpc('track_order', { public_token: token }); }
+    catch (e) { if (first && S.route?.token === token) setHtml($('#sf-main'), h`<div class="page"><a class="btn back" href="${home}">${icon('left')}Voltar ao cardápio</a><div class="sf-empty"><p>${C.storeError(e)}</p></div></div>`); return; }
+    if (S.route?.page !== 'track' || S.route.token !== token) return;                 // a pessoa já saiu desta tela
+    if (!t) { if (first) setHtml($('#sf-main'), h`<div class="page"><a class="btn back" href="${home}">${icon('left')}Voltar ao cardápio</a><div class="sf-empty"><p>Não encontramos esse pedido. Confira o link.</p></div></div>`); return; }
+    const sig = JSON.stringify(t); if (sig === lastTrack && !first) return;
+    lastTrack = sig;
+    const pending = t.status === 'pending_confirmation';
+    const idx = C.progressIndex(t.status, t.modality);
+    const steps = C.progressSteps(t.modality);
+    const b = branch();
+    const refund = t.refund;
+    setHtml($('#sf-main'), h`<div class="page">
+      <a class="btn back" href="${home}">${icon('left')}Voltar ao cardápio</a>
+      <section class="sf-panel" aria-live="polite">
+        <div class="ord-h"><span class="sf-num">#${String(t.number).padStart(3, '0')}</span><span>${MOD[t.modality] ?? t.modality}</span><span class="st ${stClass(t.status)}">${C.customerStatus(t.status, t.modality)}</span></div>
+        ${t.status === 'cancelled' ? h`<div class="center"><div class="ok-ic bad">${icon('x')}</div><h2>Pedido cancelado</h2></div>`
+          : t.status === 'completed' ? h`<div class="center"><div class="ok-ic">${icon('check')}</div><h2>${C.customerStatus(t.status, t.modality)}</h2></div>`
+          : h`<h2>${headline(t)}</h2>`}
+        <p class="muted">${trackHint(t)}</p>
+        ${t.delay ? h`<div class="alert" id="sf-delay" role="status">${icon('clock')}<span>Estamos com um pequeno atraso no preparo do seu pedido. A cozinha já está cuidando dele. Aviso das ${hhmm(t.delay.flagged_at)}.${t.store?.phone ? ' Se preferir, ligue para a loja.' : ''}</span></div>` : ''}
+        ${t.status !== 'cancelled' && !pending ? h`<div class="track" aria-label="Etapas do pedido">${steps.map(([, label], n) => h`<div class="${n <= idx ? 'on' : ''}">${label}</div>`)}</div>` : ''}
+        ${refund ? h`<div class="alert info">${icon('alert')}<span>Devolução${refund.amount_cents ? ` de ${brl(refund.amount_cents)}` : ''} registrada pela loja.</span></div>` : ''}
+      </section>
+      ${t.payment && t.payment.status === 'pending' && t.status !== 'cancelled' ? h`<section class="sf-panel"><h2>Pagamento na ${t.modality === 'delivery' ? 'entrega' : 'retirada'}</h2><p>${PAYN[t.payment.method]?.[0] ?? t.payment.method}: <b>${brl(t.payment.amount_cents)}</b>${t.payment.change_for_cents ? ` · troco para ${brl(t.payment.change_for_cents)}` : ''}</p><p class="hint">Nada é cobrado pelo site: você paga direto à loja.</p></section>` : ''}
+      <section class="sf-panel"><h2>Itens</h2>
+        <div class="cl">${t.items.map(l => h`<div class="cl-i"><div><b>${l.quantity}× ${l.name}</b>${l.options?.length ? h`<small>${l.options.map(o => o.name ?? o).join(', ')}</small>` : ''}${l.notes ? h`<small>Obs.: ${l.notes}</small>` : ''}</div><div class="v">${brl(l.line_total_cents)}</div></div>`)}</div>
+        <div class="sum"><div class="line"><span>Subtotal</span><span class="lead"></span><span class="v">${brl(t.subtotal_cents)}</span></div>
+          ${Number(t.discount_cents) ? h`<div class="line disc"><span>Desconto</span><span class="lead"></span><span class="v">− ${brl(t.discount_cents)}</span></div>` : ''}
+          ${t.modality === 'delivery' ? h`<div class="line"><span>Entrega</span><span class="lead"></span><span class="v">${Number(t.delivery_fee_cents) ? brl(t.delivery_fee_cents) : 'Grátis'}</span></div>` : ''}
+          <div class="line tot"><span>Total</span><span class="lead"></span><span class="v">${brl(t.total_cents)}</span></div></div>
+        ${t.payment ? h`<p class="hint">Pagamento: ${PAYN[t.payment.method]?.[0] ?? t.payment.method} · ${{ pending: 'a pagar na entrega ou retirada', approved: 'recebido', cancelled: 'cancelado', refunded: 'devolvido', partially_refunded: 'devolvido em parte' }[t.payment.status] ?? t.payment.status}</p>` : ''}
+        ${t.modality === 'pickup' && b ? h`<p class="hint">Retire em: ${addrLine(b)}</p>` : ''}</section>
+      <section class="sf-panel"><h2>Andamento</h2><div class="tl">${[...t.timeline].reverse().map(x => h`<div><span>${hhmm(x.at)}</span><b>${C.customerStatus(x.status, t.modality)}</b></div>`)}</div></section>
+      <a class="btn" href="${home}/pedido/${token}/privacidade">Meus dados e privacidade</a>
+      <div class="row2">
+        ${t.store?.phone ? h`<a class="btn" href="tel:${t.store.phone}">${icon('phone')}Ligar para a loja</a>` : '<span></span>'}
+        ${t.cancel_allowed ? h`<button type="button" class="btn danger" data-act="cancel-order" data-id="${token}">Cancelar pedido</button>` : '<span></span>'}
+      </div></div>`);
+    document.title = `Pedido #${t.number} · ${t.store?.name ?? ''}`;
+  }
+
+  const token = () => S.route?.token ?? '';
+
+  async function cancelOrder(tok) {
+    const dlg = sheet(h`<div class="sh-h"><h2>Cancelar o pedido?</h2>${closeBtn}</div><div class="sh-b"><p>Você ainda não pagou nada: é só confirmar o cancelamento.</p>
+      <div class="field"><label for="cx-why">Motivo (opcional)</label><input id="cx-why" maxlength="200"></div><p class="err" id="cx-err" role="alert"></p></div>
+      <div class="sh-f"><button type="button" class="btn" data-close>Manter o pedido</button><button type="button" class="btn danger" data-go>Cancelar pedido</button></div>`);
+    dlg.addEventListener('click', async e => {
+      if (e.target.closest('[data-close]')) return dlg.close();
+      const go = e.target.closest('[data-go]'); if (!go) return;
+      go.disabled = true;
+      try {
+        const r = await db.rpc('customer_cancel_order', { public_token: tok, reason: dlg.querySelector('#cx-why').value.trim() || undefined });
+        dlg.close(); toast(Number(r?.refund_cents) ? 'Pedido cancelado. O reembolso foi solicitado.' : 'Pedido cancelado.'); await showTrack(tok);
+      } catch (ex) { dlg.querySelector('#cx-err').textContent = C.storeError(ex); go.disabled = false; }
+    });
+  }
+
+  // ═════════════ meus pedidos ═════════════
+  async function showOrders() {
+    setHtml($('#sf-main'), h`<div class="page"><a class="btn back" href="${home}">${icon('left')}Voltar ao cardápio</a><h2>Meus pedidos</h2><div class="orders" id="sf-orders-list"><div class="sf-skel"></div></div></div>`);
+    if (!S.orders.length) return setHtml($('#sf-orders-list'), h`<div class="sf-empty"><p>Você ainda não fez pedidos neste aparelho.</p></div>`);
+    const rows = await Promise.all(S.orders.slice(0, 10).map(async o => ({ o, t: await db.rpc('track_order', { public_token: o.token }).catch(() => null) })));
+    if (S.route?.page !== 'orders') return;
+    setHtml($('#sf-orders-list'), rows.map(({ o, t }) => h`<a class="ord" href="${home}/pedido/${o.token}"><div class="ord-h"><span class="sf-num">#${String(o.number).padStart(3, '0')}</span><span class="st ${t ? stClass(t.status) : ''}">${t ? C.customerStatus(t.status, t.modality) : 'Não encontrado'}</span></div><small>${new Date(o.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${brl(t?.total_cents ?? o.total)}</small></a>`));
+  }
+
+  // ═════════════ privacidade e direitos do titular (auditoria M5) ═════════════
+  // O cliente chega aqui pelo link do pedido (o token prova que ele tem o link, não quem ele é): por isso a vitrine só ABRE os pedidos
+  // de acesso, correção, eliminação e portabilidade; quem confere e responde é a loja.
+  const dmy = d => d ? new Date(d).toLocaleDateString('pt-BR') : '';
+  const backLink = h`<a class="btn back" href="${home}">${icon('left')}Voltar ao cardápio</a>`;
+  async function noticeData() { if (!S.notice) S.notice = await db.rpc('privacy_notice', { slug }); return S.notice; }
+  function noticeHtml(n) {
+    const b = branch(); const quem = n.legal_name && n.legal_name !== n.name ? `${n.legal_name} (${n.name})` : n.name;
+    return h`<div class="notice">
+      <h3>Quem responde pelos seus dados</h3>
+      <p><b>${quem}</b> decide para que usa os seus dados. O MarmitaFlow é a plataforma que guarda e processa os dados em nome da loja.</p>
+      <p class="hint">${b ? `${b.name}: ${addrLine(b)}. ` : ''}${n.phone ? h`Telefone: <a href="tel:${n.phone}">${phoneFmt(n.phone)}</a>.` : ''}</p>
+      <h3>Quais dados</h3>
+      <p>Nome e telefone (obrigatórios), e-mail (se você informar), endereço de entrega, o que você pediu e a forma de pagamento escolhida. A loja não recebe dados de cartão pelo site: o pagamento é feito direto com ela, na entrega ou na retirada.</p>
+      <h3>Para quê</h3>
+      <p>Para fazer, entregar e cobrar o seu pedido. Os avisos do andamento por WhatsApp e as promoções só chegam se você marcar essas opções, e você retira quando quiser.</p>
+      <h3>Por quanto tempo</h3>
+      <p>${C.retentionText(n.retention_months)}</p>
+      <h3>Seus direitos</h3>
+      <p>Você pode saber quais dados a loja tem, corrigi-los, receber uma cópia, apagá-los e retirar os avisos. Abra o seu pedido e use «Meus dados e privacidade», ou ligue para a loja.</p>
+      <p class="hint">Versão ${n.policy_version}. Texto de demonstração: precisa de revisão jurídica antes de valer para uma loja de verdade.</p></div>`;
+  }
+  async function openNotice() {
+    let n = null; try { n = await noticeData(); } catch { /* mostra o aviso de erro abaixo */ }
+    if (!n) return toast('Não foi possível abrir o aviso agora.', 'err');
+    sheet(h`<div class="sh-h"><h2>Aviso de privacidade</h2>${closeBtn}</div><div class="sh-b">${noticeHtml(n)}</div>`).addEventListener('click', e => { if (e.target.closest('[data-close]')) e.currentTarget.close(); });
+  }
+  async function showNotice() {
+    let n = null; try { n = await noticeData(); } catch { /* idem */ }
+    if (S.route?.page !== 'notice') return;
+    setHtml($('#sf-main'), h`<div class="page">${backLink}
+      <section class="sf-panel"><h2>Aviso de privacidade</h2>${n ? noticeHtml(n) : h`<p>Não foi possível carregar o aviso agora.</p>`}</section>
+      <p class="hint">Já fez um pedido? Abra-o em <a href="${home}/pedidos">Meus pedidos</a> e use «Meus dados e privacidade» para parar os avisos ou pedir os seus dados.</p></div>`);
+  }
+  async function showPrivacy(token) {
+    let p;
+    try { p = await db.rpc('my_privacy', { public_token: token }); }
+    catch (e) { if (S.route?.page === 'privacy') setHtml($('#sf-main'), h`<div class="page">${backLink}<div class="sf-empty"><p>${C.storeError(e)}</p></div></div>`); return; }
+    if (S.route?.page !== 'privacy' || S.route.token !== token) return;
+    const avisos = [['whatsapp', 'Andamento do pedido por WhatsApp'], ['marketing', 'Promoções da loja']];
+    const fone = p.store?.phone;
+    setHtml($('#sf-main'), h`<div class="page">
+      <a class="btn back" href="${home}/pedido/${token}">${icon('left')}Voltar ao pedido</a>
+      <section class="sf-panel"><h2>Meus dados e privacidade</h2>
+        <p class="muted">${p.store?.name ?? ''}${p.phone_hint ? ` · telefone cadastrado ${p.phone_hint}` : ''}</p>
+        ${p.anonymized ? h`<div class="alert info">${icon('alert')}<span>Os dados deste cadastro foram apagados a pedido. Os pedidos ficam nas contas da loja, sem identificar você.</span></div>` : ''}</section>
+      ${p.anonymized ? '' : h`<section class="sf-panel"><h2>Avisos</h2>
+        <div class="cl">${avisos.map(([k, titulo]) => { const c = p.consents?.[k] ?? {}; return h`<div class="cl-i"><div><b>${titulo}</b><small>${c.active ? `Ativo desde ${dmy(c.at)}` : c.at ? `Desativado em ${dmy(c.at)}` : 'Desativado'}</small></div>
+          <button type="button" class="btn sm" data-act="consent" data-id="${k}:${c.active ? 'off' : 'on'}">${c.active ? 'Parar de receber' : 'Receber'}</button></div>`; })}</div>
+        <p class="hint">Sem estes avisos você continua acompanhando o pedido por esta página.</p></section>
+      <section class="sf-panel"><h2>Meus direitos</h2>
+        <p class="muted">A loja confere quem está pedindo antes de entregar ou apagar dados, e responde pelo telefone cadastrado.</p>
+        <div class="cl">${C.REQUEST_TYPES.map(r => h`<div class="cl-i"><div><b>${r.title}</b><small>${r.hint}</small></div><button type="button" class="btn sm" data-act="ask" data-id="${r.type}">Pedir</button></div>`)}</div>
+        ${p.requests?.length ? h`<h3>Meus pedidos à loja</h3>
+          <div class="cl">${p.requests.map(r => h`<div class="cl-i"><div><b>${C.requestTitle(r.type)}</b><small>feito em ${dmy(r.opened_at)}${r.closed_at ? ` · fechado em ${dmy(r.closed_at)}` : ''}</small></div><span class="v">${C.REQUEST_STATUS[r.status] ?? r.status}</span></div>`)}</div>
+          ${p.requests.some(r => r.status === 'rejected') ? h`<p class="hint">Se um pedido foi recusado, ligue para a loja para saber o motivo.</p>` : ''}` : ''}</section>`}
+      <section class="sf-panel"><h2>Neste aparelho</h2>
+        <p class="muted">Apaga deste aparelho o nome, o telefone e o endereço lembrados e a lista «Meus pedidos». Este pedido continua acessível por este link.</p>
+        <button type="button" class="btn" data-act="forget-me">Esquecer meus dados neste aparelho</button></section>
+      <section class="sf-panel"><h2>Aviso de privacidade</h2>
+        <div class="row2"><button type="button" class="btn" data-act="privacy-notice">Ler o aviso</button>${fone ? h`<a class="btn" href="tel:${fone}">${icon('phone')}Ligar para a loja</a>` : '<span></span>'}</div></section></div>`);
+    document.title = `Meus dados · ${p.store?.name ?? ''}`;
+  }
+  async function setConsent(v) {
+    const [purpose, to] = v.split(':');
+    await db.rpc('my_set_consent', { public_token: token(), purpose, granted: to === 'on' });
+    toast(to === 'on' ? 'Pronto: você vai receber.' : 'Pronto: você não vai mais receber.');
+    await showPrivacy(token());
+  }
+  function openAsk(type) {
+    const r = C.REQUEST_TYPES.find(x => x.type === type); if (!r) return;
+    const apagar = type === 'deletion';
+    const dlg = sheet(h`<div class="sh-h"><h2>${r.title}</h2>${closeBtn}</div><div class="sh-b"><p>${r.hint}</p>
+      <div class="field"><label for="rq-note">${type === 'correction' ? 'O que precisa ser corrigido?' : 'Quer acrescentar algo? (opcional)'}</label><textarea id="rq-note" maxlength="500"></textarea></div>
+      <p class="err" id="rq-err" role="alert"></p></div>
+      <div class="sh-f"><button type="button" class="btn" data-close>Voltar</button><button type="button" class="btn ${apagar ? 'danger' : 'accent'}" data-go>${apagar ? 'Pedir para apagar' : 'Enviar pedido'}</button></div>`);
+    dlg.addEventListener('click', async e => {
+      if (e.target.closest('[data-close]')) return dlg.close();
+      const go = e.target.closest('[data-go]'); if (!go) return;
+      go.disabled = true;
+      try {
+        const res = await db.rpc('my_open_request', { public_token: token(), type, note: dlg.querySelector('#rq-note').value.trim() || undefined });
+        dlg.close(); toast(res?.already_open ? 'Você já tem um pedido igual em andamento.' : 'Pedido enviado. A loja vai responder.'); await showPrivacy(token());
+      } catch (ex) { dlg.querySelector('#rq-err').textContent = C.storeError(ex); go.disabled = false; }
+    });
+  }
+
+  // ═════════════ rotas ═════════════
+  function parse() {
+    const parts = NAV.hash.replace(/^#\/?/, '').split('/').filter(Boolean).slice(2);   // depois de «loja/<slug>»
+    if (parts[0] === 'pedido' && parts[1] && parts[2] === 'privacidade') return { page: 'privacy', token: parts[1] };
+    if (parts[0] === 'pedido' && parts[1]) return { page: 'track', token: parts[1] };
+    if (parts[0] === 'privacidade') return { page: 'notice' };
+    if (parts[0] === 'pedidos') return { page: 'orders' };
+    return { page: 'menu' };
+  }
+  async function navigate() {
+    clearTimers(); lastTrack = ''; closeAll();
+    S.route = S.info ? parse() : { page: 'notfound' };
+    paintTop();
+    window.scrollTo({ top: 0 });
+    if (S.route.page === 'notfound') {
+      setHtml($('#sf-main'), h`<div class="page"><div class="sf-empty"><h2>Loja não encontrada</h2><p>O endereço <b>${slug}</b> não existe ou a loja não está recebendo pedidos.</p><a class="btn" href="#/">Abrir o painel do restaurante</a></div></div>`);
+    } else if (S.route.page === 'track') {
+      await showTrack(S.route.token, true);
+      every(() => { if (!document.hidden && !dialogs().length) showTrack(S.route.token); }, 4000);
+    } else if (S.route.page === 'privacy') await showPrivacy(S.route.token);
+    else if (S.route.page === 'notice') await showNotice();
+    else if (S.route.page === 'orders') await showOrders();
+    else {
+      paintMenuPage();
+      every(async () => { if (document.hidden || dialogs().length) return; try { const before = JSON.stringify(S.menu) + JSON.stringify(S.info); await loadStore(); if (before !== JSON.stringify(S.menu) + JSON.stringify(S.info)) { paintTop(); paintMenu(); paintCart(); } } catch { /* tenta na próxima */ } }, 20000);
+    }
+    paintCart();
+  }
+
+  // ── eventos ──
+  const handlers = {
+    open: id => { const p = S.index.get(id); if (p?.available) openProduct(p); },
+    quick: id => {
+      const p = S.index.get(id); if (!p?.available) return;
+      if (p.groups?.length) return openProduct(p);
+      S.lines = C.addLine(S.lines, { productId: id }); saveCart(); paintCart(); toast(`${p.name} na sacola`);
+    },
+    cat: id => $(`#cat-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    cart: () => openCart(),
+    inc: key => { const l = S.lines.find(x => x.key === key); if (l) bump(key, l.qty + 1); },
+    dec: key => { const l = S.lines.find(x => x.key === key); if (l) bump(key, l.qty - 1); },
+    del: key => { S.lines = C.removeLine(S.lines, key); saveCart(); paintCart(); },
+    edit: key => { const l = S.lines.find(x => x.key === key); const p = l && S.index.get(l.productId); if (p) { closeAll(); openProduct(p, l); } },
+    clean: () => { const bad = new Set(C.summarize(S.lines, S.index).problems.map(l => l.key)); S.lines = S.lines.filter(l => !bad.has(l.key)); saveCart(); paintCart(); },
+    checkout: () => openCheckout(),
+    mod: id => { S.co.modality = id; S.co.qErr.district = ''; document.querySelectorAll('#co-mod button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id))); $('#co-addr').hidden = id !== 'delivery'; $('#co-pick').hidden = id !== 'pickup'; scheduleQuote(); },
+    pay: id => { S.co.method = id; document.querySelectorAll('#co-pay button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id))); scheduleQuote(); },
+    'coupon-on': () => { const v = S.co.couponInput.trim(); S.co.couponMsg = ''; if (!v) { S.co.couponMsg = 'Digite o código do cupom.'; return paintSummary(); } S.co.coupon = v; return runQuote(); },
+    'coupon-off': () => { S.co.coupon = ''; S.co.couponInput = ''; S.co.couponMsg = ''; return runQuote(); },
+    place: (id, el) => place(el),
+    'cancel-order': id => cancelOrder(id),
+    'privacy-notice': () => openNotice(),
+    consent: v => setConsent(v),
+    ask: type => openAsk(type),
+    'forget-me': () => { S.me = { remember: false }; S.orders = []; save('me', S.me); save('orders', S.orders); toast('Pronto: este aparelho esqueceu os seus dados.'); },
+  };
+  const onClick = async e => {
+    const el = e.target.closest('[data-act]'); if (!el || !root.contains(el)) return;
+    const fn = handlers[el.dataset.act]; if (!fn) return;
+    if (el.disabled) return;
+    try { await fn(el.dataset.id, el, e); } catch (ex) { toast(C.storeError(ex), 'err'); if (!ex?.code) console.error(ex); }
+  };
+  const onKey = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.item[data-act="open"]')) { e.preventDefault(); handlers.open(e.target.dataset.id); } };
+  const onSearch = e => { if (e.target.id === 'sf-q') { S.q = e.target.value; paintMenu(); } };
+  const onVisible = () => { if (!document.hidden && S.route?.page === 'track') showTrack(S.route.token); };
+  root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);
+  root.addEventListener('input', onSearch); root.addEventListener('input', onField); root.addEventListener('change', onField);
+  document.addEventListener('visibilitychange', onVisible);
+  stops.push(() => { root.removeEventListener('click', onClick); root.removeEventListener('keydown', onKey); root.removeEventListener('input', onSearch); root.removeEventListener('input', onField); root.removeEventListener('change', onField); document.removeEventListener('visibilitychange', onVisible); });
+
+  // ── subida ──
+  root.hidden = false; shell();
+  try { await loadStore(); } catch (e) { console.error('vitrine:', e); S.info = null; }
+  await navigate();
+  return {
+    slug, navigate,
+    destroy() { clearTimers(); clearTimeout(qTimer); stops.forEach(f => f()); closeAll(); document.body.style.overflow = ''; setHtml(root, ''); root.hidden = true; },
+  };
+}
+
+return { mountStore };
+})();
+(async () => {
+  const storage = (() => { try { const s = window.localStorage; s.setItem('mf-probe', '1'); s.removeItem('mf-probe'); return s; } catch { return null; } })();
+  const back = createDemoStore({ snap: SNAP, C: CART, storage });
+  document.body.dataset.mode = 'store';
+  const api = { anon: () => ({ rpc: async (name, args) => back.rpc(name, args) }) };
+  const driver = {};
+  document.addEventListener('click', e => {                           // os links da vitrine são #/loja/...: navega por dentro, sem mexer no endereço da página
+    const a = e.target.closest?.('a[href^="#/"]'); if (!a) return;
+    e.preventDefault(); NAV.hash = a.getAttribute('href');
+  }, true);
+  let store = null;
+  NAV.onchange = () => store?.navigate();
+  store = await LOJA.mountStore(document.getElementById('store'), { api, driver, slug: SNAP.slug });
+})().catch(e => { document.getElementById('store').hidden = false; document.getElementById('store').textContent = 'Não foi possível abrir a vitrine: ' + e.message; });
+</script>
+</body>
+</html>
