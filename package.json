@@ -13,6 +13,12 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
+    "drizzle-kit": "0.x",
+    "drizzle-orm": "0.x",
+    "postgres": "^4.3.0",
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
   }
 }
